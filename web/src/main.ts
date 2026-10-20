@@ -14,6 +14,7 @@ import { DEFAULT_KEYS, type KeyButton, type KeyConfig, parseKey } from "./keycon
 import { applyToChar, isSingleChar, keySequenceWithMods, Modifiers, type ModName, specialKey, withMods } from "./keys";
 import { setupNerdIcons } from "./nerd";
 import { pasteSequence } from "./paste";
+import { isIOS, withViewportFitCover } from "./safearea";
 import { SoftKeyboard } from "./softkeyboard";
 import { applyFont, type FontConfig, type FontEntry, fontErrorKey } from "./font";
 import { applyTheme, type CustomThemes, resolveTheme, type ThemeConfig, themeNames, themeProblems } from "./theme";
@@ -142,7 +143,12 @@ setFontSize(Number(loadSetting("fontSize", "13")) || 13, false);
 
 // 画面の端（ナビゲーションバーの裏）までは描かない（viewport-fit=cover にしない）。Android の Chromium 系では、
 // そうするとキーボードを出したときの高さがバーの分だけ大きく報告され、下の段がキーボードに潜る。
+// iPhone・iPad だけは端まで描き、下の段にホームバーの分の余白を付ける（safearea.ts）。
 // ブラウザが入力欄を見せるために見えている範囲をずらしたときも、その位置（offsetTop）に合わせる。
+if (isIOS(navigator.userAgent, navigator.maxTouchPoints)) {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (meta) meta.content = withViewportFitCover(meta.content);
+}
 const softKeyboard = new SoftKeyboard();
 
 /** ソフトキーボードが出ていそうか。 */
@@ -152,7 +158,8 @@ function keyboardVisible(): boolean {
 }
 
 function fitViewport() {
-  keyboardVisible(); // キーボードが出ていないときの高さを覚えておく
+  // キーボードが出ている間は、ホームバーの分の余白を付けない（キーボードの上に隙間が空くため）
+  document.documentElement.classList.toggle("keyboard", keyboardVisible());
   const vv = window.visualViewport;
   const h = vv?.height ?? window.innerHeight;
   const root = document.documentElement.style;

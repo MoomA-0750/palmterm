@@ -444,3 +444,11 @@ SPEC.md の「予定」にあったもの。本人が寝ている間に作った
 - Android は通知の badge を不透明な所だけで白く塗るので、前の badge（背景を塗った icon-192.png）は白い四角になっていた。透明な背景に >_ だけを白で描いた `badge.svg` を作り、ImageMagick で 96px の PNG にした（`magick -background none -density 300 badge.svg -resize 96x96 badge-96.png`）。96px は Android の通知の小さいアイコン（24dp）の xxxhdpi の大きさ
 - 形は icon.svg の >_ と同じ並びだが、小さく出ても潰れないよう線を太め（96px で 11）にし、余白を詰めた
 - `/icons/` はログインなしで返すので、置き場所もそこにした（サーバーの変更は要らない）
+
+## 2026-10-20 iPhone・iPad だけ画面の端まで描き、ホームバーの分の余白を付ける（課題 0035）
+
+- iOS は viewport-fit=cover にしないと safe-area-inset-bottom が 0 のままで、ホーム画面のアプリでは下の段がホームバーに重なっていた。Android は cover にするとキーボードで下の段が潜る（da87f94）ので、全体には戻さず、読み込み時に iPhone・iPad と分かったときだけ viewport の meta に viewport-fit=cover を足す（safearea.ts）。iPadOS の Safari は Mac を名乗るので、タッチの点数で見分ける
+- index.html の meta に固定で書かず JS で足すのは、Android とで分けるため。WebKit は meta を書き換えると読み直す前提（実機で確かめる）
+- iOS のホームバーの余白はキーボードが出ても残るので、キーボードが出ている間（softkeyboard.ts の見積もり）は `keyboard` の class を付けて余白を外す。外さないとキーボードの上に 34px ほどの隙間が空く
+- 全画面の板（設定・コピーモードなど）の下にも同じ余白を付けた。大きい画面の浮いた板には付けない
+- 通しのテストは、Chromium の `Emulation.setSafeAreaInsetsOverride` でホームバーの 34px を作り、iPhone と Android の userAgent で開いて確かめる。PC の Chromium は viewport-fit に関係なく余白を返すので、端まで描くかどうかは meta の中身で確かめている

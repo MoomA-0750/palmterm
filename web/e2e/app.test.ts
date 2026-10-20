@@ -1732,6 +1732,61 @@ describe("ホーム画面のアプリ", () => {
   });
 });
 
+describe("ホームバーの余白", () => {
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
+
+  /** userAgent を名乗る記録でログインし、ホームバーの分の余白（34px）がある画面として開く。 */
+  async function openAs(userAgent: string) {
+    const ctx = await browser.newContext({ viewport: { width: 400, height: 760 }, userAgent });
+    const p = await ctx.newPage();
+    const cdp = await ctx.newCDPSession(p);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
+    await login(p);
+    await waitUntil("つながる", async () => (await p.locator(".term-row").count()) > 0 && (await p.locator("#status").isHidden()));
+    const viewport = () => p.locator('meta[name="viewport"]').getAttribute("content");
+    const bar = () =>
+      p.evaluate(() => {
+        const el = document.getElementById("inputbar")!;
+        return { pad: getComputedStyle(el).paddingBottom, bottom: el.getBoundingClientRect().bottom, height: window.visualViewport!.height };
+      });
+    return { ctx, p, viewport, bar };
+  }
+
+  it("iPhone では画面の端まで描き、下の段にホームバーの分の余白を付ける。キーボードが出ている間は付けない", async () => {
+    const { ctx, p, viewport, bar } = await openAs(IPHONE);
+    try {
+      expect(await viewport()).toContain("viewport-fit=cover");
+      expect((await bar()).pad).toBe("38px"); // 4px + ホームバーの 34px
+      expect((await bar()).bottom).toBeLessThanOrEqual(760);
+
+      // キーボードが出て見えている範囲が縮むと、余白を外し、下の段は見えている範囲の下端に付く
+      await p.setViewportSize({ width: 400, height: 420 });
+      await waitUntil("余白が外れる", async () => (await bar()).pad === "4px");
+      const b = await bar();
+      expect(b.bottom).toBeLessThanOrEqual(b.height + 0.5);
+      expect(b.bottom).toBeGreaterThan(b.height - 1);
+
+      await p.setViewportSize({ width: 400, height: 760 });
+      await waitUntil("余白が戻る", async () => (await bar()).pad === "38px");
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  it("Android では画面の端まで描かず（キーボードで下の段が潜らないように）、キーボードを出しても下の段は見えている範囲に収まる", async () => {
+    const { ctx, p, viewport, bar } = await openAs(ANDROID);
+    try {
+      expect(await viewport()).not.toContain("viewport-fit");
+      await p.setViewportSize({ width: 400, height: 420 });
+      await waitUntil("高さが合う", async () => (await bar()).height === 420);
+      expect((await bar()).bottom).toBeLessThanOrEqual(420.5);
+    } finally {
+      await ctx.close();
+    }
+  });
+});
+
 describe("ブラウザの受け渡し", () => {
   it("tmux の中のプログラムが開こうとした URL を画面に知らせ、押すと新しいタブで開く", async () => {
     // tmux の中のプログラムは BROWSER（palmterm-open）でブラウザを開く
