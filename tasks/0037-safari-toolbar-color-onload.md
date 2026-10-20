@@ -42,4 +42,8 @@ Safari で開いた直後や読み込み直した直後から、アドレスバ�
   - これでも灰色が残るなら、Safari が決め直すきっかけが別にある。docs/decisions.md に次の手を書いた
 
 ## レビュー
-（task-loop が Codex の指摘を書き足す）
+Codex（2026-10-20、1dd8f58..28637fc）:
+
+- **高** `tasks/0037-safari-toolbar-color-onload.md` / `web/e2e/app.test.ts`: 完了条件の中心である「Safari のツールバーが開いた直後からテーマ色になる」は未確認です。テストが確認するのは Chromium 上の `#app`・body・`theme-color` の値だけで、結果にも iOS 実機未確認とあります。Safari 実機で確認するまで完了条件を満たしたとは判断できません。
+
+- **中** `web/index.html`: 保存テーマの適用が iOS 判定の外にあるため、Android Chromeでも読み込み直した直後の背景、`color-scheme`、`theme-color` が従来と変わります。「Android の Chrome の見た目は変わらない」という完了条件および `SPEC.md` の記述と食い違います。Android の通しテストも viewport とキーボードしか確認しておらず、この変化を検出できません。
