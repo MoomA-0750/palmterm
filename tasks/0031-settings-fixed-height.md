@@ -1,6 +1,6 @@
 ---
 id: 0031
-status: blocked         # todo / doing / blocked / done
+status: todo         # todo / doing / blocked / done
 scope:              # 触ってよい範囲（glob）。SPEC.md・docs/decisions.md・この課題ファイルは常に可
   - "web/src/**"
   - "web/e2e/**"
@@ -30,6 +30,7 @@ node: symbol lookup error: /lib64/libnode.so.127: undefined symbol: _ZN2v88inter
 make: *** [Makefile:12: palmterm] Error 127
 ```
   - 実行役の出力: ~/.local/share/task-loop/logs/palmterm/0031-20261020-105524.log
+- 本人の答え（2026-10-20 13:43）: make test が落ちたのは node が起動しなかった一時的な不具合（libnode の undefined symbol）で、0031 のコードのせいではない。今は node も tsc も動く。もう一度 make test で確かめ、通れば完了にしてほしい
 
 ## メモ
 - 板の高さを左の行の高さに合わせて JS で決める案は、文字サイズや言語で左の高さが変わるたびに測り直す手間が増えるので見送り、2列のときは画面の8割に固定した（docs/decisions.md）
