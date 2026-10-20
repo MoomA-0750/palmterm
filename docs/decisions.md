@@ -444,3 +444,19 @@ SPEC.md の「予定」にあったもの。本人が寝ている間に作った
 - Android は通知の badge を不透明な所だけで白く塗るので、前の badge（背景を塗った icon-192.png）は白い四角になっていた。透明な背景に >_ だけを白で描いた `badge.svg` を作り、ImageMagick で 96px の PNG にした（`magick -background none -density 300 badge.svg -resize 96x96 badge-96.png`）。96px は Android の通知の小さいアイコン（24dp）の xxxhdpi の大きさ
 - 形は icon.svg の >_ と同じ並びだが、小さく出ても潰れないよう線を太め（96px で 11）にし、余白を詰めた
 - `/icons/` はログインなしで返すので、置き場所もそこにした（サーバーの変更は要らない）
+
+## 2026-10-20 iPhone・iPad だけ画面の端まで描き、ホームバーの分の余白を付ける（課題 0035）
+
+- iOS は viewport-fit=cover にしないと safe-area-inset-bottom が 0 のままで、ホーム画面のアプリでは下の段がホームバーに重なっていた。Android は cover にするとキーボードで下の段が潜る（da87f94）ので、全体には戻さず、読み込み時に iPhone・iPad と分かったときだけ viewport の meta に viewport-fit=cover を足す（safearea.ts）。iPadOS の Safari は Mac を名乗るので、タッチの点数で見分ける
+- index.html の meta に固定で書かず JS で足すのは、Android とで分けるため。WebKit は meta を書き換えると読み直す前提（実機で確かめる）
+- iOS のホームバーの余白はキーボードが出ても残るので、キーボードが出ている間（softkeyboard.ts の見積もり）は `keyboard` の class を付けて余白を外す。外さないとキーボードの上に 34px ほどの隙間が空く
+- 全画面の板（設定・コピーモードなど）の下にも同じ余白を付けた。大きい画面の浮いた板には付けない
+- 通しのテストは、Chromium の `Emulation.setSafeAreaInsetsOverride` でホームバーの 34px を作り、iPhone と Android の userAgent で開いて確かめる。PC の Chromium は viewport-fit に関係なく余白を返すので、端まで描くかどうかは meta の中身で確かめている
+
+## 2026-10-20 Safari のアドレスバーの周りをテーマの色にする（課題 0036）
+
+- theme-color の meta は前からテーマの背景色にしていたが、iOS 26 の Safari は theme-color を見ず、本文の背景色か、画面の端に接する固定（fixed・sticky）の要素の背景色でツールバーの周りを塗る（開発者の報告: benfrain.com の iOS 26 の記事、WebKit Bugzilla 301756）。palmterm は画面全体を `position: fixed` の `#app` で覆っていて、その背景が透明だったため灰色になっていたとみた
+- `#app` に html・body と同じ `var(--bg)` を付けた。色は同じなので Android や PC の見た目は変わらない。テーマを変えると `--bg` が変わるので、帯の色も追って変わる
+- 実機（iOS 26）での見え方は手元で確かめられていない。報告には「固定の要素に背景色を付けても直らなかった」という例もあるので、実機で灰色が残るなら、上端・下端に接するテーマ色の固定の細い要素を足す手を次に試す
+- ついでに、課題 0035 の Android の通しのテストが時々落ちていた（見えている範囲が縮んでから画面を合わせ直すまでの間に下端を測っていた）ので、下の段が収まるまで待つようにした
+

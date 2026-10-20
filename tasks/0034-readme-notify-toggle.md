@@ -1,6 +1,6 @@
 ---
 id: 0034
-status: todo        # todo / doing / blocked / done
+status: done         # todo / doing / blocked / done
 scope:              # 触ってよい範囲（glob）。SPEC.md・docs/decisions.md・この課題ファイルは常に可
   - "README.ja.md"
   - "README.md"
@@ -14,8 +14,8 @@ created: 2026-10-20
 README の通知の手順を、設定画面のトグルスイッチに合わせて直す
 
 ## 完了の条件
-- [ ] README.ja.md と README.md の通知の段が、「設定」→「通知」のスイッチをオンにする（切るときはオフにする）書き方になり、「オンにする」「切る」「Turn on」「Turn off」のボタンを押す書き方が残っていない
-- [ ] 同じ段のほかの手順（許可・取り消し・logout-all・鍵の置き場）は今の動きと合ったまま
+- [x] README.ja.md と README.md の通知の段が、「設定」→「通知」のスイッチをオンにする（切るときはオフにする）書き方になり、「オンにする」「切る」「Turn on」「Turn off」のボタンを押す書き方が残っていない
+- [x] 同じ段のほかの手順（許可・取り消し・logout-all・鍵の置き場）は今の動きと合ったまま
 
 ## 本人に訊くこと
 （実行役が書く。本人は `task-loop answer` で答える）
@@ -24,7 +24,11 @@ README の通知の手順を、設定画面のトグルスイッチに合わせ�
 （実行役が書く。試してだめだったこと）
 
 ## 結果
-（実行役が書く。何をしたか／どう確かめたか／本人が見るべき点）
+- 何をしたか: README.ja.md の通知の段を「「設定」→「通知」のスイッチをオンにし、通知を許可する」「「通知」のスイッチをオフにする、…で届かなくなる」に直した。README.md も同じく「turn on the **Notifications** switch」「Turning the **Notifications** switch off, …」に直した。動きは変えていないので SPEC.md は直していない
+- どう確かめたか: `grep -n "オンにする\|「切る」\|Turn on\|Turn off" README.ja.md README.md` が何も返さないこと。許可・iPhone/iPad の条件・取り消し・logout-all・`vapid.pem` の手順は SPEC.md「画面を閉じている端末への通知（Web Push）」の節と読み合わせて、合っていることを確かめた（書き換えていない）
+- 本人が見るべき点: 鍵の行の「各端末で通知をオンにし直す」はボタン名ではなくスイッチの状態として読めるのでそのままにした
 
 ## レビュー
-（task-loop が Codex の指摘を書き足す）
+Codex（2026-10-20、82f1e30..69b6b3d）:
+
+指摘なし

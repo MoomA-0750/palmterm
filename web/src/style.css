@@ -40,6 +40,9 @@ body {
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   box-sizing: border-box;
+  /* iOS 26 の Safari は theme-color を見ず、画面の端に接する固定の要素の背景色でアドレスバーの周りを塗る。
+     ここが透明だと灰色になるので、テーマの背景色を付ける（下の html・body と同じ色なので、ほかの見た目は変わらない）。 */
+  background: var(--bg);
 }
 
 /* 端末のプログラムが開こうとしたリンクの知らせ（押すと新しいタブで開く）と、
@@ -404,6 +407,11 @@ button:active {
   background: var(--bar-bg);
 }
 
+/* キーボードが出ている間は、ホームバーの分の余白を付けない（main.ts の fitViewport） */
+.keyboard #inputbar {
+  padding-bottom: 4px;
+}
+
 /* 下の段のボタンはどれもアイコンだけで、同じ大きさ。 */
 #inputbar button {
   flex: none;
@@ -452,7 +460,16 @@ button:active {
   background: var(--bg);
   z-index: 10;
   padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   box-sizing: border-box;
+}
+
+.keyboard #copymode,
+.keyboard #devices,
+.keyboard #fonts,
+.keyboard #themes,
+.keyboard #settings {
+  padding-bottom: 0;
 }
 
 #copymode[hidden],
@@ -587,6 +604,7 @@ button:active {
     height: auto;
     max-height: calc(var(--app-h) * 0.8);
     padding-top: 0;
+    padding-bottom: 0;
     border: 1px solid var(--btn-bg);
     border-radius: 12px;
     overflow: hidden;
