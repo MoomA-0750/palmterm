@@ -31,4 +31,8 @@ Safari で見たとき、アドレスバーの下の帯もテーマの色にす�
 - 本人が見るべき点: 実機の iOS 26 の Safari での見え方は手元では確かめられない。`make install` して再起動してから、iPhone の Safari のタブで開き、アドレスバーの周りと下の帯がテーマの色か、設定でテーマを変えると変わるかを見てほしい。灰色が残るなら、上端・下端に接する細い固定の要素を足す手を次に試す（docs/decisions.md）。Android の Chrome は同じ色を塗り重ねただけなので見た目は変わらないはず
 
 ## レビュー
-（task-loop が Codex の指摘を書き足す）
+Codex（2026-10-20、fcaec37..c61b761）:
+
+- 重要 — `web/e2e/app.test.ts:1736-1792` は Chromium に iPhone の UA を名乗らせ、DOM の背景色だけを確認しています。Safari のツールバー自体や再着色は検証していません。Safari 26 では CSS 変数で固定要素の色を変えてもツールバー色が再計算されない事例があり、`SPEC.md:225` の「設定でテーマを変えると、その色に変わる」は未達の可能性があります（[WebKit Bug 301108](https://bugs.webkit.org/show_bug.cgi?id=301108)）。少なくとも実機確認なしに `tasks/0036-safari-toolbar-color.md:18-19` の完了条件を満たしたとは判断できません。
+
+- 重要 — `web/index.html:5-8` には `viewport-fit=cover` がなく、`web/src/main.ts:148-150` でモジュール起動後に追加しています。Safari 26 のツールバー着色では `viewport-fit=cover` を初期 HTML の `<head>` に含める必要があるとの再現報告があり、この構成では `web/src/style.css:35-45` の固定要素が画面端の色として扱われない可能性があります（[WebKit Bug 319479](https://bugs.webkit.org/show_bug.cgi?id=319479)）。追加テストも変更後の meta 値しか見ないため、この差を検出できません。
