@@ -14,7 +14,6 @@ import { DEFAULT_KEYS, type KeyButton, type KeyConfig, parseKey } from "./keycon
 import { applyToChar, isSingleChar, keySequenceWithMods, Modifiers, type ModName, specialKey, withMods } from "./keys";
 import { setupNerdIcons } from "./nerd";
 import { pasteSequence } from "./paste";
-import { isIOS, withViewportFitCover } from "./safearea";
 import { SoftKeyboard } from "./softkeyboard";
 import { applyFont, type FontConfig, type FontEntry, fontErrorKey } from "./font";
 import { applyTheme, type CustomThemes, resolveTheme, type ThemeConfig, themeNames, themeProblems } from "./theme";
@@ -143,12 +142,8 @@ setFontSize(Number(loadSetting("fontSize", "13")) || 13, false);
 
 // 画面の端（ナビゲーションバーの裏）までは描かない（viewport-fit=cover にしない）。Android の Chromium 系では、
 // そうするとキーボードを出したときの高さがバーの分だけ大きく報告され、下の段がキーボードに潜る。
-// iPhone・iPad だけは端まで描き、下の段にホームバーの分の余白を付ける（safearea.ts）。
+// iPhone・iPad だけは端まで描き、下の段にホームバーの分の余白を付ける（最初に描く前に、index.html の boot で）。
 // ブラウザが入力欄を見せるために見えている範囲をずらしたときも、その位置（offsetTop）に合わせる。
-if (isIOS(navigator.userAgent, navigator.maxTouchPoints)) {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (meta) meta.content = withViewportFitCover(meta.content);
-}
 const softKeyboard = new SoftKeyboard();
 
 /** ソフトキーボードが出ていそうか。 */

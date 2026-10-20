@@ -1790,6 +1790,23 @@ describe("ホームバーの余白", () => {
       await p.locator('#themes .theme-item[data-theme="light"]').click();
       await waitUntil("明るいテーマの色になる", async () => (await colors()).app === "rgb(255, 255, 255)");
       expect(await colors()).toEqual({ app: "rgb(255, 255, 255)", body: "rgb(255, 255, 255)", meta: "#ffffff" });
+
+      // 読み込み直すと、設定（/api/config）が届く前から、端まで描いて明るいテーマの色になっている
+      let release = () => {};
+      let requested = false;
+      const held = new Promise<void>((r) => (release = r));
+      await p.route("**/api/config", async (route) => {
+        requested = true;
+        await held;
+        await route.continue();
+      });
+      await p.reload({ waitUntil: "domcontentloaded" });
+      await waitUntil("画面が設定を待っている", async () => requested);
+      expect(await colors()).toEqual({ app: "rgb(255, 255, 255)", body: "rgb(255, 255, 255)", meta: "#ffffff" });
+      expect(await p.locator('meta[name="viewport"]').getAttribute("content")).toContain("viewport-fit=cover");
+      release();
+      await waitUntil("つながり直す", async () => (await p.locator(".term-row").count()) > 0 && (await p.locator("#status").isHidden()));
+      expect(await colors()).toEqual({ app: "rgb(255, 255, 255)", body: "rgb(255, 255, 255)", meta: "#ffffff" });
     } finally {
       await ctx.close();
     }

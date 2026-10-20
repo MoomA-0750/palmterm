@@ -7,6 +7,28 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#1e1e1e" />
+    <script id="boot">
+      // 最初に描く前に当てるもの（main.ts は /api/config を待つので、それまでの間に Safari がアドレスバーの周りの色を決めてしまう）。
+      // 1. iPhone・iPad では画面の端（ホームバーの裏）まで描く（viewport-fit=cover）。下の段にはホームバーの分の余白を付ける。
+      //    Android の Chromium 系では cover にするとキーボードの高さがずれて下の段が潜るので、iOS のときだけ。
+      //    iPadOS の Safari は Mac を名乗るので、タッチの点数で見分ける。
+      // 2. 前に当てたテーマの背景色（theme.ts が覚える）を、設定が届くまで先に当てる。
+      (function () {
+        var ua = navigator.userAgent;
+        if (/\b(iPhone|iPad|iPod)\b/.test(ua) || (/\bMacintosh\b/.test(ua) && navigator.maxTouchPoints > 1)) {
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (vp && !/\bviewport-fit\s*=/.test(vp.content)) vp.content += ", viewport-fit=cover";
+        }
+        try {
+          var saved = JSON.parse(localStorage.getItem("palmterm.themeBg") || "null");
+          if (saved && typeof saved.bg === "string") {
+            document.documentElement.style.setProperty("--bg", saved.bg);
+            if (saved.scheme === "light" || saved.scheme === "dark") document.documentElement.style.colorScheme = saved.scheme;
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", saved.bg);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

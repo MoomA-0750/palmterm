@@ -305,4 +305,10 @@ export function applyTheme(theme: Theme, root: HTMLElement, termEl: HTMLElement)
   termEl.style.setProperty("--term-cursor", theme.term.cursor);
   theme.term.colors.forEach((c, i) => termEl.style.setProperty(`--term-color-${i}`, c));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.ui.bg);
+  // 次に開いたとき、設定が届く前から背景色を当てられるように覚えておく（index.html の boot）
+  try {
+    localStorage.setItem("palmterm.themeBg", JSON.stringify({ bg: theme.ui.bg, scheme: theme.scheme }));
+  } catch {
+    // 保存できない環境でも動作は続ける
+  }
 }
