@@ -1774,13 +1774,37 @@ describe("ホームバーの余白", () => {
     }
   });
 
+  it("iPhone の Safari のツールバーの色の元（画面全体の固定の要素の背景と theme-color）はテーマの背景色で、設定でテーマを変えるとその色に変わる", async () => {
+    const { ctx, p } = await openAs(IPHONE);
+    try {
+      const colors = () =>
+        p.evaluate(() => ({
+          app: getComputedStyle(document.getElementById("app")!).backgroundColor,
+          body: getComputedStyle(document.body).backgroundColor,
+          meta: document.querySelector('meta[name="theme-color"]')!.getAttribute("content"),
+        }));
+      expect(await colors()).toEqual({ app: "rgb(30, 30, 30)", body: "rgb(30, 30, 30)", meta: "#1e1e1e" });
+
+      await openSettings(p);
+      await p.locator("#settings .settings-themes").click();
+      await p.locator('#themes .theme-item[data-theme="light"]').click();
+      await waitUntil("明るいテーマの色になる", async () => (await colors()).app === "rgb(255, 255, 255)");
+      expect(await colors()).toEqual({ app: "rgb(255, 255, 255)", body: "rgb(255, 255, 255)", meta: "#ffffff" });
+    } finally {
+      await ctx.close();
+    }
+  });
+
   it("Android では画面の端まで描かず（キーボードで下の段が潜らないように）、キーボードを出しても下の段は見えている範囲に収まる", async () => {
     const { ctx, p, viewport, bar } = await openAs(ANDROID);
     try {
       expect(await viewport()).not.toContain("viewport-fit");
       await p.setViewportSize({ width: 400, height: 420 });
-      await waitUntil("高さが合う", async () => (await bar()).height === 420);
-      expect((await bar()).bottom).toBeLessThanOrEqual(420.5);
+      // 見えている範囲が縮んでから画面を合わせ直すまでに少し間があるので、下の段が収まるまで待つ
+      await waitUntil("高さが合う", async () => {
+        const b = await bar();
+        return b.height === 420 && b.bottom <= 420.5;
+      });
     } finally {
       await ctx.close();
     }

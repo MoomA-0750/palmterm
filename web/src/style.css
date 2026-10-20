@@ -40,6 +40,9 @@ body {
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   box-sizing: border-box;
+  /* iOS 26 の Safari は theme-color を見ず、画面の端に接する固定の要素の背景色でアドレスバーの周りを塗る。
+     ここが透明だと灰色になるので、テーマの背景色を付ける（下の html・body と同じ色なので、ほかの見た目は変わらない）。 */
+  background: var(--bg);
 }
 
 /* 端末のプログラムが開こうとしたリンクの知らせ（押すと新しいタブで開く）と、
