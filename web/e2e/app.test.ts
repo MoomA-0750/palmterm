@@ -1240,6 +1240,45 @@ describe("画像とコピー", () => {
     expect(await page.locator("#attachments").isHidden()).toBe(true);
   });
 
+  it("ページを開いて端末を触らずに足した画像（ボタン・貼り付け）は、テキストボックスの上に並べて送るまで貼らない。端末を押してから足すとすぐ貼る", async () => {
+    const png = Buffer.from("89504e470d0a1a0a", "hex");
+    const done = () => page.locator('.att[data-status="done"]').count();
+    const pastedPaths = async () => (await sent()).filter((s) => s.includes(uploadDir));
+    // 開いた直後は wterm が端末にフォーカスを当てているが、端末は押していない
+    expect(await page.evaluate(() => document.getElementById("term")!.contains(document.activeElement))).toBe(true);
+
+    // 1枚目：画像のボタン
+    await page.locator("#upload-input").setInputFiles({ name: "first.png", mimeType: "image/png", buffer: png });
+    await waitUntil("1枚目のアップロードが終わる", async () => (await done()) === 1);
+    expect(await page.locator("#attachments").isVisible()).toBe(true);
+
+    // 2枚目：フォーカスのある所（端末）への貼り付け
+    await page.evaluate((bytes) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array(bytes)], "pasted.png", { type: "image/png" }));
+      document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, [...png]);
+    // 3枚目：もう一度ボタン
+    await page.locator("#upload-input").setInputFiles({ name: "third.png", mimeType: "image/png", buffer: png });
+    await waitUntil("3枚のアップロードが終わる", async () => (await done()) === 3);
+    await page.waitForTimeout(300);
+    expect(await pastedPaths()).toEqual([]);
+
+    // 端末を押して直接入力にしてから足すと、今までどおりすぐ貼る（添付欄には足さない）
+    await page.locator("#term").click();
+    await page.locator("#upload-input").setInputFiles({ name: "direct.png", mimeType: "image/png", buffer: png });
+    await waitUntil("すぐ貼る", async () => (await pastedPaths()).length === 1, 5000);
+    expect((await pastedPaths())[0]).toMatch(/direct\.png/);
+    expect(await page.locator(".att").count()).toBe(3);
+  });
+
+  it("ページを開いて端末で打ってから足した画像は、すぐ貼る", async () => {
+    await page.keyboard.type(":");
+    await page.locator("#upload-input").setInputFiles({ name: "typed.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
+    await waitUntil("すぐ貼る", async () => (await sent()).some((s) => s.includes(`${uploadDir}/`) && s.includes("typed.png")), 5000);
+    expect(await page.locator("#attachments").isHidden()).toBe(true);
+  });
+
   it("画像を送った直後に切れても、文章は消さずに残す", async () => {
     await page.locator("#line").fill("after image");
     await page.locator("#upload-input").setInputFiles({ name: "cut.png", mimeType: "image/png", buffer: Buffer.from("89504e47", "hex") });
