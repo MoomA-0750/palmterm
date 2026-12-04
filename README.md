@@ -311,7 +311,7 @@ stack = ["fonts/MyMono.woff2", "Noto Sans Mono CJK JP", "JetBrains Mono"]
 - The version 1 way still works: `family = "Liberation Mono"` (a font on the PC, or else on the phone) and
   `file = "fonts/MyFont.ttf"` (a file served instead of looking up `family`). `stack` cannot be written
   together with `family` or `file`; that is reported as a mistake.
-- You can also add font files from the phone: in Settings, tap List in the Fonts row → Add and pick a .ttf,
+- You can also add font files from the phone: in Settings, tap List in the Fonts row → Upload and pick a .ttf,
   .otf, .woff or .woff2 (up to 32 MB). It is saved in `~/.config/palmterm/fonts/`. Tap Use in the list to
   switch the terminal to it at once. With `stack`, the list becomes just that font
   (`stack = ["fonts/NAME"]`); with the version 1 way, the `file` line (`file = "fonts/NAME"`) is rewritten.

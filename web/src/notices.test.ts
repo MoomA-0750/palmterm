@@ -12,7 +12,7 @@ describe("palmterm notify の帯", () => {
     notices.show({ text: "ビルドが終わった", window: 2, windowName: "build", windowId: "@7" });
     notices.show({ text: "" });
     const bars = [...box.querySelectorAll(".notifybar")];
-    expect(bars.map((b) => b.textContent)).toEqual(["終わりました", "2:buildビルドが終わった"]);
+    expect(bars.map((b) => b.textContent)).toEqual(["完了しました", "2:buildビルドが終わった"]);
     expect(bars[1].querySelector(".notifybar-window")?.textContent).toBe("2:build");
 
     (bars[1].querySelector(".notifybar-body") as HTMLButtonElement).click();

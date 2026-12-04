@@ -44,7 +44,7 @@ func insideTmux(t *testing.T, pane string) {
 }
 
 // tmux の中で palmterm notify を打つと、つながっているすべての画面に、文と打ったウィンドウの番号・名前が届く。
-// 文を省くと文は空で届く（画面が自分の言語で「終わりました」を出す）。標準エラーには何も出さず 0 で終わる。
+// 文を省くと文は空で届く（画面が自分の言語で「完了しました」を出す）。標準エラーには何も出さず 0 で終わる。
 func TestNotifyReachesEveryPageWithTheWindow(t *testing.T) {
 	isolateTmux(t, "t1")
 	isolateRuntimeDir(t)

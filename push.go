@@ -326,7 +326,7 @@ func truncateRunes(s string, n int) string {
 func newPushPayload(msg map[string]any) pushPayload {
 	p := pushPayload{Title: "palmterm", Body: msg["text"].(string)}
 	if p.Body == "" {
-		p.Body = tr("終わりました", "Done")
+		p.Body = tr("完了しました", "Done")
 	}
 	p.Body = truncateRunes(p.Body, maxPushBodyRunes)
 	if w, ok := msg["window"].(int); ok {

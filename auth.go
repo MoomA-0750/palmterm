@@ -36,7 +36,7 @@ func (s *server) handleAuthPage(w http.ResponseWriter, r *http.Request) {
 		"Lang":   tr("ja", "en"),
 		"Title":  tr("palmterm にログイン", "Log in to palmterm"),
 		"Label":  tr("この端末の名前", "Name for this device"),
-		"Hint":   tr("「ログイン中の端末」の一覧に出ます。空なら自動の名前になります。", "Shown in the list of logged-in devices. Leave empty to use the automatic name."),
+		"Hint":   tr("「ログイン中の端末」の一覧に出ます。空欄なら自動の名前になります。", "Shown in the list of logged-in devices. Leave empty to use the automatic name."),
 		"Auto":   deviceName(r.UserAgent()),
 		"Button": tr("ログイン", "Log in"),
 		"Token":  tok,
@@ -88,7 +88,7 @@ func loginTokenFrom(s string) string {
 
 func badLoginToken(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
-	http.Error(w, tr("このログイン用の URL は使えません（使用済みか、出してから5分たっています）。PC で palmterm url を実行し、新しい URL を開いてください",
+	http.Error(w, tr("このログイン用の URL は使えません（使用済みか、発行から5分が過ぎています）。PC で palmterm url を実行し、新しい URL を開いてください",
 		"This login URL no longer works (already used, or older than 5 minutes). Run palmterm url on the PC and open the new URL"), http.StatusUnauthorized)
 }
 

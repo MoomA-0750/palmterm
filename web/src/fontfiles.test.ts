@@ -22,7 +22,7 @@ describe("画面から足したフォントの一覧", () => {
     const b = list.querySelector<HTMLButtonElement>(".font-delete")!;
     b.click();
     expect(removed).toEqual([]);
-    expect(b.textContent).toBe("消す?");
+    expect(b.textContent).toBe("削除しますか？");
     b.click();
     expect(removed).toEqual(["A.ttf"]);
   });

@@ -102,15 +102,15 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Language == nil && req.Theme == nil && req.Font == nil && req.SystemFont == nil && req.Stack == nil {
-		http.Error(w, tr("変える項目がありません", "Nothing to change"), http.StatusBadRequest)
+		http.Error(w, tr("変更する項目がありません", "Nothing to change"), http.StatusBadRequest)
 		return
 	}
 	if req.Language != nil && *req.Language != "ja" && *req.Language != "en" {
-		http.Error(w, fmt.Sprintf(tr("知らない言語です: %q", "Unknown language: %q"), *req.Language), http.StatusBadRequest)
+		http.Error(w, fmt.Sprintf(tr("不明な言語です: %q", "Unknown language: %q"), *req.Language), http.StatusBadRequest)
 		return
 	}
 	if req.Theme != nil && !slices.Contains(themeNames, *req.Theme) && !hasCustomTheme(*req.Theme) {
-		http.Error(w, fmt.Sprintf(tr("知らないテーマです: %q", "Unknown theme: %q"), *req.Theme), http.StatusBadRequest)
+		http.Error(w, fmt.Sprintf(tr("不明なテーマです: %q", "Unknown theme: %q"), *req.Theme), http.StatusBadRequest)
 		return
 	}
 	if req.Font != nil && *req.Font != "" {
@@ -204,7 +204,7 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
-		http.Error(w, fmt.Sprintf(tr("設定ファイル（%s）に書けませんでした: %v", "Could not write the config file (%s): %v"), settings.path, err), http.StatusConflict)
+		http.Error(w, fmt.Sprintf(tr("設定ファイル（%s）に保存できませんでした: %v", "Could not write the config file (%s): %v"), settings.path, err), http.StatusConflict)
 		return
 	}
 	forgetFont()
@@ -215,7 +215,7 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 type configUnreadableError struct{ err error }
 
 func (e *configUnreadableError) Error() string {
-	return fmt.Sprintf(tr("設定ファイル（%s）に書き間違いがあるので、書き戻しませんでした。直してからもう一度選んでください: %v",
+	return fmt.Sprintf(tr("設定ファイル（%s）に書き間違いがあるため、保存しませんでした。修正してからもう一度選んでください: %v",
 		"The config file (%s) has a mistake, so it was not changed. Fix it and choose again: %v"), settings.path, e.err)
 }
 
@@ -317,7 +317,7 @@ func editConfig(src string, edits []configEdit) (string, error) {
 	}
 	var after map[string]any
 	if _, err := toml.Decode(out, &after); err != nil {
-		return "", fmt.Errorf(tr("書き換えると読めなくなるので、書き換えませんでした（%s を手で直してください）: %v",
+		return "", fmt.Errorf(tr("変更すると読み込めなくなるため、変更しませんでした（%s を手で修正してください）: %v",
 			"Not changed, because the result would not be readable (edit %s by hand): %v"), tableNames(edits), err)
 	}
 	for _, e := range edits {
@@ -332,7 +332,7 @@ func editConfig(src string, edits []configEdit) (string, error) {
 		t, ok := before[e.table].(map[string]any)
 		if !ok {
 			if _, exists := before[e.table]; exists {
-				return "", fmt.Errorf(tr("%s がテーブルではないので書き換えません", "%s is not a table, so it was not changed"), e.table)
+				return "", fmt.Errorf(tr("%s がテーブルではないため、変更しませんでした", "%s is not a table, so it was not changed"), e.table)
 			}
 			t = map[string]any{}
 			before[e.table] = t
@@ -344,7 +344,7 @@ func editConfig(src string, edits []configEdit) (string, error) {
 		}
 	}
 	if !reflect.DeepEqual(before, after) {
-		return "", fmt.Errorf(tr("%s の書き方を読み取れないので、書き換えませんでした（手で直してください）",
+		return "", fmt.Errorf(tr("%s の書き方を読み取れないため、変更しませんでした（手で修正してください）",
 			"Could not find where to write %s, so it was not changed (edit it by hand)"), tableNames(edits))
 	}
 	return out, nil
@@ -431,10 +431,10 @@ func editLine(src string, e configEdit) (string, error) {
 // 1行の文字列の値（並びなら、1行に書いた文字列の並び）だけを書き換える。後ろのコメントと改行はそのまま。
 func replaceValue(lines []string, i int, e configEdit) (string, error) {
 	str := `"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'`
-	value, ja, en := str, "%s が1行の文字列ではないので", "%s is not a one-line string"
+	value, ja, en := str, "%s が1行の文字列ではないため", "%s is not a one-line string"
 	if _, ok := e.value.([]string); ok {
 		value = `\[\s*(?:(?:` + str + `)\s*,\s*)*(?:(?:` + str + `)\s*)?\]`
-		ja, en = "%s が1行に書いた文字列の並びではないので", "%s is not a one-line list of strings"
+		ja, en = "%s が1行に書いた文字列の並びではないため", "%s is not a one-line list of strings"
 	}
 	keyLine := regexp.MustCompile(`^(\s*` + regexp.QuoteMeta(e.key) + `\s*=\s*)(` + value + `)(\s*(?:#.*)?\r?\n?)$`)
 	m := keyLine.FindStringSubmatch(lines[i])
@@ -443,7 +443,7 @@ func replaceValue(lines []string, i int, e configEdit) (string, error) {
 		if e.table == "" {
 			name, nameEn = e.key, e.key
 		}
-		return "", fmt.Errorf(tr(ja+"、書き換えませんでした（手で直してください）",
+		return "", fmt.Errorf(tr(ja+"、変更しませんでした（手で修正してください）",
 			en+", so it was not changed (edit it by hand)"), tr(name, nameEn))
 	}
 	lines[i] = m[1] + tomlValue(e.value) + m[3]

@@ -78,7 +78,7 @@ func (c *configStore) get() (config, error) {
 			// 読めていないので言語がわからない。両方で出す。
 			log.Printf("設定ファイルを読めませんでした（既定の設定を使います） / Could not read the config file (using the defaults): %v", c.err)
 		} else if c.cfg.Version > configVersion {
-			log.Printf("新しい版の設定ファイルです（版 %d）。読める項目だけ使います / The config file is from a newer version (%d); using only the settings this palmterm understands", c.cfg.Version, c.cfg.Version)
+			log.Printf("新しいバージョンの設定ファイルです（バージョン %d）。使える項目だけを使用します / The config file is from a newer version (%d); using only the settings this palmterm understands", c.cfg.Version, c.cfg.Version)
 		}
 	}
 	cfg := c.cfg

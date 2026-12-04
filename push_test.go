@@ -246,7 +246,7 @@ func TestPushEncryptsAndSigns(t *testing.T) {
 		t.Fatalf("届いた中身: %+v", got)
 	}
 
-	// 文が空なら「終わりました」（設定の言語）。ウィンドウが無ければ題は palmterm。長い文は切る
+	// 文が空なら「完了しました」（設定の言語）。ウィンドウが無ければ題は palmterm。長い文は切る
 	if p := newPushPayload(map[string]any{"text": ""}); p.Title != "palmterm" || p.Body != "Done" {
 		t.Fatalf("文なし: %+v", p)
 	}

@@ -44,7 +44,7 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := os.MkdirAll(s.uploadDir, 0o700); err != nil {
-		http.Error(w, tr("保存先を作れませんでした: ", "Could not create the upload directory: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr("保存先を作成できませんでした: ", "Could not create the upload directory: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	saved := make([]uploadedFile, 0, len(files))

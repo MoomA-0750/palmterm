@@ -52,7 +52,7 @@ beforeEach(() => document.body.replaceChildren());
 describe("設定画面の並び", () => {
   it("文字サイズ・フォント・テーマ・言語・キーバー・通知・ログイン中の端末・版が並ぶ", () => {
     setLang("ja");
-    expect(makeSettings({ version: "v1", notifications: notifications("off") }).labels()).toEqual(["文字", "フォント", "テーマ", "言語", "キーバー", "通知", "ログイン中の端末", "版"]);
+    expect(makeSettings({ version: "v1", notifications: notifications("off") }).labels()).toEqual(["文字", "フォント", "テーマ", "言語", "キーバー", "通知", "ログイン中の端末", "バージョン"]);
   });
 
   it("開くと出て、閉じるボタンで消える", () => {
@@ -143,7 +143,7 @@ describe("設定画面の版の行", () => {
   it("サーバーの版を palmterm -version と同じ文字で出す", () => {
     setLang("ja");
     const row = rowOf(makeSettings({ version: "v1.2.3-4-gabcdef0-dirty" }).el.querySelector(".settings-version"));
-    expect(row?.querySelector(".settings-label")?.textContent).toBe("版");
+    expect(row?.querySelector(".settings-label")?.textContent).toBe("バージョン");
     expect(row?.querySelector(".settings-version")?.textContent).toBe("palmterm v1.2.3-4-gabcdef0-dirty");
   });
 
@@ -183,7 +183,7 @@ describe("設定画面のキーバーの行", () => {
     expect(sw.getAttribute("aria-checked")).toBe("false");
     expect(sw.getAttribute("aria-label")).toBe("Show the key bar");
     setLang("ja");
-    expect(keybarSwitch(makeSettings().el)!.getAttribute("aria-label")).toBe("キーバーを出す");
+    expect(keybarSwitch(makeSettings().el)!.getAttribute("aria-label")).toBe("キーバーを表示");
   });
 });
 

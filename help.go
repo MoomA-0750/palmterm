@@ -18,7 +18,7 @@ var flagUsageJa = map[string]string{
 	"relay-browser":     "tmux の中のプログラムがブラウザ（BROWSER）で開こうとした URL を、代わりに palmterm の画面で開く",
 	"capture-clipboard": "tmux の set-clipboard を on にし、tmux の中のプログラムがコピーした文字（OSC 52）も palmterm の画面に並ぶ tmux のバッファに入れる",
 	"lan":               "このアドレスでも LAN 向けに HTTPS で待ち受ける。例 :7682（自己署名の証明書は ~/.config/palmterm に置く）",
-	"version":           "版を出して終わる",
+	"version":           "バージョンを表示して終了",
 }
 
 // -help を出すときの言語。-help は flag.Parse の途中で出るので、設定ファイルの場所は引数から自分で探し、

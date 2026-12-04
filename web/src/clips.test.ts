@@ -19,7 +19,7 @@ describe("clipMeta", () => {
     const now = new Date(2026, 9, 2, 15, 0);
     expect(clipMeta({ names: ["b"], created: at(2026, 10, 2, 9, 5), text: "日本語" }, now)).toBe("09:05 · 3");
     expect(clipMeta({ names: ["b"], created: at(2026, 9, 30, 23, 59), text: "ab", truncated: true }, now)).toBe(
-      "9/30 23:59 · 2 （長いので途中まで）",
+      "9/30 23:59 · 2 （長いため一部のみ表示）",
     );
   });
 });
@@ -47,7 +47,7 @@ describe("renderClips", () => {
     const del = lis[1].querySelector<HTMLButtonElement>(".clip-delete")!;
     del.click();
     expect(actions.remove).not.toHaveBeenCalled();
-    expect(del.textContent).toBe("消す?");
+    expect(del.textContent).toBe("削除しますか？");
     del.click();
     expect(actions.remove).toHaveBeenCalledWith(items[1]);
   });

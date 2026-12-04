@@ -37,7 +37,7 @@ func fontsDir() string {
 func (s *server) handleFonts(w http.ResponseWriter, r *http.Request) {
 	fonts, err := listFonts(fontsDir())
 	if err != nil {
-		http.Error(w, tr("フォントの一覧を取れませんでした: ", "Could not list the fonts: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr("フォントの一覧を取得できませんでした: ", "Could not list the fonts: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	cfg, _ := settings.get()

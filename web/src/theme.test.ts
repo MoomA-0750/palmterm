@@ -50,7 +50,7 @@ describe("設定ファイルの [theme]", () => {
     setLang("ja");
     const { theme, errors } = resolveTheme("nope", { mine: {} });
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("知らないテーマです: nope");
+    expect(errors[0]).toContain("不明なテーマです: nope");
     expect(errors[0]).toContain("catppuccin-mocha, mine");
     expect(theme).toEqual(THEMES.default);
   });
