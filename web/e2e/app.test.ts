@@ -600,7 +600,7 @@ text = ":wq"
     await openPage();
     const labels = await page.$$eval("#keybar button", (bs) => bs.map((b) => b.textContent));
     expect(labels).toEqual(["S-Tab", ":wq"]);
-    expect(await page.getAttribute("#line", "placeholder")).toBe("Ctrl+Enter か送信ボタンで送る");
+    expect(await page.getAttribute("#line", "placeholder")).toBe("Ctrl+Enter または送信ボタンで送信");
     expect(await page.locator("#toast").textContent()).toContain("キー 2 番目");
     await clearSent();
     await key("S-Tab").click();
@@ -1884,13 +1884,13 @@ describe("palmterm notify", () => {
       await other.close();
     }
 
-    // 文を省くと「終わりました」（英語の設定なら Done）
+    // 文を省くと「完了しました」（英語の設定なら Done）
     tmux("send-keys", "-t", SESSION, `${BINARY} notify`, "Enter");
     await waitUntil("Done の帯が出る", async () => (await page.locator("#notices .notifybar-text").textContent().catch(() => "")) === "Done");
     writeFileSync(configPath, `language = "ja"\n`);
     await openPage();
     tmux("send-keys", "-t", SESSION, `${BINARY} notify`, "Enter");
-    await waitUntil("「終わりました」の帯が出る", async () => (await page.locator("#notices .notifybar-text").textContent().catch(() => "")) === "終わりました");
+    await waitUntil("「完了しました」の帯が出る", async () => (await page.locator("#notices .notifybar-text").textContent().catch(() => "")) === "完了しました");
 
     // palmterm が動いていない（ソケットが無い）ときは、標準エラーにそう出して 0 で終わる
     const empty = mkdtempSync("/tmp/pt-e2e-none-");
