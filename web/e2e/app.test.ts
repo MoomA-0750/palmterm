@@ -1904,7 +1904,7 @@ describe("ブラウザの受け渡し", () => {
 
 
 describe("palmterm notify", () => {
-  it("tmux の中で打つと、つながっているすべての画面に文とウィンドウの帯が出て、押すとそのウィンドウに移る。× でも消える。文を省くと設定の言語の「終わりました」。palmterm が動いていなくても 0 で終わる", async () => {
+  it("tmux の中で打つと、つながっているすべての画面に文とウィンドウの帯が出て、押すとそのウィンドウに移る。× でも消える。文を省くと画面の言語の「完了しました」。palmterm が動いていなくても 0 で終わる", async () => {
     const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
