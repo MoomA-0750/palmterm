@@ -22,7 +22,7 @@ var flagUsageJa = map[string]string{
 }
 
 // -help を出すときの言語。-help は flag.Parse の途中で出るので、設定ファイルの場所は引数から自分で探し、
-// その言語を読む。読めなければ既定の英語。
+// その言語を読む。auto（既定）・設定が無い・読めないときは PC の言語（LANG など）。
 func helpLanguage(args []string) string {
 	path := ""
 	for i := 0; i < len(args); i++ {
@@ -44,14 +44,16 @@ func helpLanguage(args []string) string {
 	if path == "" {
 		dir, err := os.UserConfigDir()
 		if err != nil {
-			return "en"
+			return string(osLang())
 		}
 		path = filepath.Join(dir, "palmterm", "config.toml")
 	}
-	if cfg, err := loadConfig(path); err == nil && cfg.Language == "ja" {
-		return "ja"
+	if cfg, err := loadConfig(path); err == nil {
+		if l, ok := fixedLang(cfg.Language); ok {
+			return string(l)
+		}
 	}
-	return "en"
+	return string(osLang())
 }
 
 // -help の出力。英語は flag パッケージの既定の出し方のまま。日本語は同じ形で、説明と既定値を日本語にする。

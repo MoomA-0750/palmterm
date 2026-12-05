@@ -74,60 +74,62 @@ func stackEntry(name string, current []string) (string, error) {
 	if found, ok := findSystemFont(name); ok {
 		return found, nil
 	}
-	return "", &httpError{http.StatusNotFound, fmt.Sprintf(tr("そのフォントはありません: %q", "No such font: %q"), name)}
+	return "", &httpError{http.StatusNotFound, errorf("そのフォントはありません: %q", "No such font: %q", name)}
 }
 
 type httpError struct {
 	status int
-	msg    string
+	msg    error
 }
 
-func (e *httpError) Error() string { return e.msg }
+func (e *httpError) Error() string { return e.msg.Error() }
+func (e *httpError) Unwrap() error { return e.msg }
 
 // fonts/ の直下にある、画面から足したフォントか。
 func checkUploadedFont(name string) error {
 	if !uploadNamePattern.MatchString(name) || strings.Contains(name, "..") || !fontUploadExts[strings.ToLower(filepath.Ext(name))] {
-		return &httpError{http.StatusBadRequest, tr("名前が正しくありません", "Invalid name")}
+		return &httpError{http.StatusBadRequest, errorf("名前が正しくありません", "Invalid name")}
 	}
 	if info, err := os.Lstat(filepath.Join(fontsDir(), name)); err != nil || !info.Mode().IsRegular() {
-		return &httpError{http.StatusNotFound, tr("そのフォントはありません", "No such font")}
+		return &httpError{http.StatusNotFound, errorf("そのフォントはありません", "No such font")}
 	}
 	return nil
 }
 
 func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	var req appearanceChange
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if req.Language == nil && req.Theme == nil && req.Font == nil && req.SystemFont == nil && req.Stack == nil {
-		http.Error(w, tr("変更する項目がありません", "Nothing to change"), http.StatusBadRequest)
+		http.Error(w, l.tr("変更する項目がありません", "Nothing to change"), http.StatusBadRequest)
 		return
 	}
-	if req.Language != nil && *req.Language != "ja" && *req.Language != "en" {
-		http.Error(w, fmt.Sprintf(tr("不明な言語です: %q", "Unknown language: %q"), *req.Language), http.StatusBadRequest)
+	if req.Language != nil && !validLanguage(*req.Language) {
+		http.Error(w, fmt.Sprintf(l.tr("不明な言語です: %q", "Unknown language: %q"), *req.Language), http.StatusBadRequest)
 		return
 	}
 	if req.Theme != nil && !slices.Contains(themeNames, *req.Theme) && !hasCustomTheme(*req.Theme) {
-		http.Error(w, fmt.Sprintf(tr("不明なテーマです: %q", "Unknown theme: %q"), *req.Theme), http.StatusBadRequest)
+		http.Error(w, fmt.Sprintf(l.tr("不明なテーマです: %q", "Unknown theme: %q"), *req.Theme), http.StatusBadRequest)
 		return
 	}
 	if req.Font != nil && *req.Font != "" {
 		if err := checkUploadedFont(*req.Font); err != nil {
 			var he *httpError
 			errors.As(err, &he)
-			http.Error(w, he.msg, he.status)
+			http.Error(w, l.text(he.msg), he.status)
 			return
 		}
 	}
 	if (req.Font != nil || req.SystemFont != nil) && req.Stack != nil {
-		http.Error(w, tr("stack は font・systemFont と一緒に選べません", "stack cannot be chosen together with font or systemFont"), http.StatusBadRequest)
+		http.Error(w, l.tr("stack は font・systemFont と一緒に選べません", "stack cannot be chosen together with font or systemFont"), http.StatusBadRequest)
 		return
 	}
 	if req.Stack != nil {
 		if len(*req.Stack) > maxStack {
-			http.Error(w, fmt.Sprintf(tr("並べられるのは %d 個までです", "At most %d fonts can be listed"), maxStack), http.StatusBadRequest)
+			http.Error(w, fmt.Sprintf(l.tr("並べられるのは %d 個までです", "At most %d fonts can be listed"), maxStack), http.StatusBadRequest)
 			return
 		}
 		cfg, _ := settings.get()
@@ -137,11 +139,11 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				var he *httpError
 				errors.As(err, &he)
-				http.Error(w, he.msg, he.status)
+				http.Error(w, l.text(he.msg), he.status)
 				return
 			}
 			if slices.ContainsFunc(stack, func(s string) bool { return strings.EqualFold(s, entry) }) {
-				http.Error(w, fmt.Sprintf(tr("同じフォントが2回あります: %q", "The same font is listed twice: %q"), entry), http.StatusBadRequest)
+				http.Error(w, fmt.Sprintf(l.tr("同じフォントが2回あります: %q", "The same font is listed twice: %q"), entry), http.StatusBadRequest)
 				return
 			}
 			stack = append(stack, entry)
@@ -150,7 +152,7 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.SystemFont != nil {
 		if req.Font != nil {
-			http.Error(w, tr("font と systemFont は一緒に選べません", "font and systemFont cannot be chosen together"), http.StatusBadRequest)
+			http.Error(w, l.tr("font と systemFont は一緒に選べません", "font and systemFont cannot be chosen together"), http.StatusBadRequest)
 			return
 		}
 		name, ok := builtinFont, strings.EqualFold(*req.SystemFont, builtinFont)
@@ -158,7 +160,7 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 			name, ok = findSystemFont(*req.SystemFont)
 		}
 		if !ok {
-			http.Error(w, fmt.Sprintf(tr("そのフォントは PC にありません: %q", "No such font on the PC: %q"), *req.SystemFont), http.StatusNotFound)
+			http.Error(w, fmt.Sprintf(l.tr("そのフォントは PC にありません: %q", "No such font on the PC: %q"), *req.SystemFont), http.StatusNotFound)
 			return
 		}
 		req.SystemFont = &name
@@ -201,10 +203,10 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 	if err := settings.update(edits); err != nil {
 		var bad *configUnreadableError
 		if errors.As(err, &bad) {
-			http.Error(w, err.Error(), http.StatusConflict)
+			http.Error(w, l.text(err), http.StatusConflict)
 			return
 		}
-		http.Error(w, fmt.Sprintf(tr("設定ファイル（%s）に保存できませんでした: %v", "Could not write the config file (%s): %v"), settings.path, err), http.StatusConflict)
+		http.Error(w, fmt.Sprintf(l.tr("設定ファイル（%s）に保存できませんでした: %v", "Could not write the config file (%s): %v"), settings.path, l.text(err)), http.StatusConflict)
 		return
 	}
 	forgetFont()
@@ -214,8 +216,10 @@ func (s *server) handleAppearance(w http.ResponseWriter, r *http.Request) {
 // 設定ファイルが読めない（書き間違いがある）ので書き戻さなかった。
 type configUnreadableError struct{ err error }
 
-func (e *configUnreadableError) Error() string {
-	return fmt.Sprintf(tr("設定ファイル（%s）に書き間違いがあるため、保存しませんでした。修正してからもう一度選んでください: %v",
+func (e *configUnreadableError) Error() string { return e.in(serverLang()) }
+
+func (e *configUnreadableError) in(l lang) string {
+	return fmt.Sprintf(l.tr("設定ファイル（%s）に書き間違いがあるため、保存しませんでした。修正してからもう一度選んでください: %v",
 		"The config file (%s) has a mistake, so it was not changed. Fix it and choose again: %v"), settings.path, e.err)
 }
 
@@ -317,8 +321,8 @@ func editConfig(src string, edits []configEdit) (string, error) {
 	}
 	var after map[string]any
 	if _, err := toml.Decode(out, &after); err != nil {
-		return "", fmt.Errorf(tr("変更すると読み込めなくなるため、変更しませんでした（%s を手で修正してください）: %v",
-			"Not changed, because the result would not be readable (edit %s by hand): %v"), tableNames(edits), err)
+		return "", errorf("変更すると読み込めなくなるため、変更しませんでした（%s を手で修正してください）: %v",
+			"Not changed, because the result would not be readable (edit %s by hand): %v", tableNames(edits), err)
 	}
 	for _, e := range edits {
 		if e.table == "" {
@@ -344,8 +348,8 @@ func editConfig(src string, edits []configEdit) (string, error) {
 		}
 	}
 	if !reflect.DeepEqual(before, after) {
-		return "", fmt.Errorf(tr("%s の書き方を読み取れないため、変更しませんでした（手で修正してください）",
-			"Could not find where to write %s, so it was not changed (edit it by hand)"), tableNames(edits))
+		return "", errorf("%s の書き方を読み取れないため、変更しませんでした（手で修正してください）",
+			"Could not find where to write %s, so it was not changed (edit it by hand)", tableNames(edits))
 	}
 	return out, nil
 }
@@ -443,8 +447,8 @@ func replaceValue(lines []string, i int, e configEdit) (string, error) {
 		if e.table == "" {
 			name, nameEn = e.key, e.key
 		}
-		return "", fmt.Errorf(tr(ja+"、変更しませんでした（手で修正してください）",
-			en+", so it was not changed (edit it by hand)"), tr(name, nameEn))
+		return "", errorf(ja+"、変更しませんでした（手で修正してください）",
+			en+", so it was not changed (edit it by hand)", i18nArg{name, nameEn})
 	}
 	lines[i] = m[1] + tomlValue(e.value) + m[3]
 	return strings.Join(lines, ""), nil

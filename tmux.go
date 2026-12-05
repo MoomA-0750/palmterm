@@ -19,10 +19,11 @@ type tmuxWindow struct {
 
 // セッションのウィンドウ一覧（tmux パネルのタブ用）。
 func (s *server) handleWindows(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	session := s.session
 	windows, err := listWindows(session)
 	if err != nil {
-		http.Error(w, tr("tmux のウィンドウを取得できませんでした: ", "Could not list the tmux windows: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, l.tr("tmux のウィンドウを取得できませんでした: ", "Could not list the tmux windows: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -52,6 +53,7 @@ func listWindows(session string) ([]tmuxWindow, error) {
 // tmux パネルのボタンから来る操作。プレフィックスキーの割り当てに左右されないよう、tmux のコマンドで直接行う。
 // 受け付ける操作は決め打ちにし、任意のコマンドは通さない。
 func (s *server) handleTmuxAction(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	session := s.session
 	var req struct {
 		Action string `json:"action"`
@@ -62,14 +64,14 @@ func (s *server) handleTmuxAction(w http.ResponseWriter, r *http.Request) {
 		Row    int    `json:"row"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
-		http.Error(w, tr("操作を読み取れませんでした: ", "Could not read the request: ")+err.Error(), http.StatusBadRequest)
+		http.Error(w, l.tr("操作を読み取れませんでした: ", "Could not read the request: ")+err.Error(), http.StatusBadRequest)
 		return
 	}
 	var args []string
 	if req.Action == "select-pane-at" {
 		var err error
 		if args, err = selectPaneAtArgs(session, req.Col, req.Row); err != nil {
-			http.Error(w, tr("tmux のペインを取得できませんでした: ", "Could not list the tmux panes: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, l.tr("tmux のペインを取得できませんでした: ", "Could not list the tmux panes: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		if args == nil { // ペインの境目や、すでに選ばれているペイン
@@ -80,7 +82,7 @@ func (s *server) handleTmuxAction(w http.ResponseWriter, r *http.Request) {
 		// palmterm notify の帯から。番号がずれても打ったウィンドウに移る。閉じられていれば何もしない（ほかのウィンドウに移らない）
 		var err error
 		if args, err = selectWindowIDArgs(session, req.ID); err != nil {
-			http.Error(w, tr("tmux のウィンドウを取得できませんでした: ", "Could not list the tmux windows: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, l.tr("tmux のウィンドウを取得できませんでした: ", "Could not list the tmux windows: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		if args == nil {
@@ -93,7 +95,7 @@ func (s *server) handleTmuxAction(w http.ResponseWriter, r *http.Request) {
 		args = tmuxActionArgs(session, req.Action, req.Window)
 	}
 	if args == nil {
-		http.Error(w, tr("不明な操作です: ", "Unknown action: ")+req.Action, http.StatusBadRequest)
+		http.Error(w, l.tr("不明な操作です: ", "Unknown action: ")+req.Action, http.StatusBadRequest)
 		return
 	}
 	if out, err := exec.Command("tmux", args...).CombinedOutput(); err != nil {

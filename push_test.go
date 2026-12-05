@@ -209,7 +209,7 @@ func enablePush(t *testing.T, s *server, r *pushReceiver) {
 // ログインした端末を作り、Cookie の値と ID を返す。
 func loginDevice(t *testing.T, s *server, ua string) (secret, id string) {
 	t.Helper()
-	secret, err := s.devices.login(ua, "")
+	secret, err := s.devices.login(ua, "", langEn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,8 +246,9 @@ func TestPushEncryptsAndSigns(t *testing.T) {
 		t.Fatalf("届いた中身: %+v", got)
 	}
 
-	// 文が空なら「完了しました」（設定の言語）。ウィンドウが無ければ題は palmterm。長い文は切る
-	if p := newPushPayload(map[string]any{"text": ""}); p.Title != "palmterm" || p.Body != "Done" {
+	// 文が空なら空のまま（送るときに端末の言語の「完了しました」にする。TestPushDefaultBodyFollowsLanguage）。
+	// ウィンドウが無ければ題は palmterm。長い文は切る
+	if p := newPushPayload(map[string]any{"text": ""}); p.Title != "palmterm" || p.Body != "" {
 		t.Fatalf("文なし: %+v", p)
 	}
 	long := newPushPayload(map[string]any{"text": strings.Repeat("あ", maxNotifyRunes)})

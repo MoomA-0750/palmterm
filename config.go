@@ -83,7 +83,7 @@ func (c *configStore) get() (config, error) {
 	}
 	cfg := c.cfg
 	if cfg.Language == "" {
-		cfg.Language = "en"
+		cfg.Language = "auto"
 	}
 	return cfg, c.err
 }
@@ -133,8 +133,8 @@ func loadConfig(path string) (config, error) {
 	if md.IsDefined("font", "stack") && (md.IsDefined("font", "family") || md.IsDefined("font", "file")) {
 		return config{}, fmt.Errorf("[font] の stack と family・file は一緒に書けません（stack に並べてください） / [font] stack cannot be used together with family or file (list them in stack)")
 	}
-	if cfg.Language != "" && cfg.Language != "ja" && cfg.Language != "en" {
-		return config{}, fmt.Errorf("language は \"ja\" か \"en\" / language must be \"ja\" or \"en\": %q", cfg.Language)
+	if cfg.Language != "" && !validLanguage(cfg.Language) {
+		return config{}, fmt.Errorf("language は \"auto\"・\"ja\"・\"en\" のどれか / language must be \"auto\", \"ja\" or \"en\": %q", cfg.Language)
 	}
 	return cfg, nil
 }
@@ -157,7 +157,7 @@ func loadNewerConfig(path string, version int) (config, error) {
 	cfg := config{Version: version}
 	if md.IsDefined("language") {
 		var lang string
-		if md.PrimitiveDecode(raw.Language, &lang) == nil && (lang == "ja" || lang == "en") {
+		if md.PrimitiveDecode(raw.Language, &lang) == nil && validLanguage(lang) {
 			cfg.Language = lang
 		}
 	}
@@ -190,15 +190,8 @@ func loadNewerConfig(path string, version int) (config, error) {
 
 var settings *configStore
 
-// 画面に出す文言を、設定の言語で選ぶ（既定は英語）。
-func tr(ja, en string) string {
-	if settings != nil {
-		if cfg, _ := settings.get(); cfg.Language == "ja" {
-			return ja
-		}
-	}
-	return en
-}
+// 設定ファイルの language に書ける値。auto（既定）はブラウザ・PC の言語に従う。
+func validLanguage(s string) bool { return s == "auto" || s == "ja" || s == "en" }
 
 // 画面の設定（言語・キーバー・色・フォント）を返す。設定ファイルを読めなかったときは、既定の設定と理由を返す。
 func (s *server) handleConfig(w http.ResponseWriter, r *http.Request) {

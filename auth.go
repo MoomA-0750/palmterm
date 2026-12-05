@@ -22,9 +22,10 @@ type deviceKey struct{}
 // 別のポートのサービスにも送られるので、そこから漏れても新しい端末でのログインには使えず、
 // 漏れた端末の分だけ取り消せる。
 func (s *server) handleAuthPage(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	tok := loginTokenFrom(r.URL.Query().Get("token"))
 	if !s.logins.valid(tok) {
-		badLoginToken(w)
+		badLoginToken(w, r)
 		return
 	}
 	// トークンを含む URL をほかへ渡さない・キャッシュさせない・ほかのページに埋め込ませない。
@@ -33,12 +34,12 @@ func (s *server) handleAuthPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	loginPage.Execute(w, map[string]string{
-		"Lang":   tr("ja", "en"),
-		"Title":  tr("palmterm にログイン", "Log in to palmterm"),
-		"Label":  tr("この端末の名前", "Name for this device"),
-		"Hint":   tr("「ログイン中の端末」の一覧に出ます。空欄なら自動の名前になります。", "Shown in the list of logged-in devices. Leave empty to use the automatic name."),
-		"Auto":   deviceName(r.UserAgent()),
-		"Button": tr("ログイン", "Log in"),
+		"Lang":   l.tr("ja", "en"),
+		"Title":  l.tr("palmterm にログイン", "Log in to palmterm"),
+		"Label":  l.tr("この端末の名前", "Name for this device"),
+		"Hint":   l.tr("「ログイン中の端末」の一覧に出ます。空欄なら自動の名前になります。", "Shown in the list of logged-in devices. Leave empty to use the automatic name."),
+		"Auto":   deviceName(r.UserAgent(), l),
+		"Button": l.tr("ログイン", "Log in"),
 		"Token":  tok,
 	})
 }
@@ -50,10 +51,10 @@ func (s *server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.logins.use(r.PostForm.Get("token")) {
-		badLoginToken(w)
+		badLoginToken(w, r)
 		return
 	}
-	secret, err := s.devices.login(r.UserAgent(), r.PostForm.Get("name"))
+	secret, err := s.devices.login(r.UserAgent(), r.PostForm.Get("name"), langOf(r))
 	if err != nil {
 		// 記録をファイルに書けなくても、動いている間はログインできる（再起動するとログインし直し）。
 		log.Printf(tr("ログインした端末の記録を書けませんでした: %v", "Could not save the logged-in devices: %v"), err)
@@ -86,9 +87,9 @@ func loginTokenFrom(s string) string {
 	return s
 }
 
-func badLoginToken(w http.ResponseWriter) {
+func badLoginToken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	http.Error(w, tr("このログイン用の URL は使えません（使用済みか、発行から5分が過ぎています）。PC で palmterm url を実行し、新しい URL を開いてください",
+	http.Error(w, langOf(r).tr("このログイン用の URL は使えません（使用済みか、発行から5分が過ぎています）。PC で palmterm url を実行し、新しい URL を開いてください",
 		"This login URL no longer works (already used, or older than 5 minutes). Run palmterm url on the PC and open the new URL"), http.StatusUnauthorized)
 }
 
@@ -126,17 +127,18 @@ button { border: 0; background: #2563eb; color: #fff; font-weight: 600; }
 `))
 
 func notLoggedInPage(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusUnauthorized)
 	pastePage.Execute(w, map[string]string{
-		"Lang":   tr("ja", "en"),
-		"Title":  tr("palmterm にログイン", "Log in to palmterm"),
-		"Hint":   tr("PC で palmterm url を実行し、出たログイン用の URL（QR コード）を開いてください。ホーム画面から開いた palmterm では、その URL をここに貼って「次へ」を押します。", "Run palmterm url on the PC and open the login URL (or scan the QR code) it prints. In palmterm opened from the home screen, paste that URL here and tap Next."),
-		"Label":  tr("ログイン用の URL", "Login URL"),
-		"Button": tr("次へ", "Next"),
+		"Lang":   l.tr("ja", "en"),
+		"Title":  l.tr("palmterm にログイン", "Log in to palmterm"),
+		"Hint":   l.tr("PC で palmterm url を実行し、出たログイン用の URL（QR コード）を開いてください。ホーム画面から開いた palmterm では、その URL をここに貼って「次へ」を押します。", "Run palmterm url on the PC and open the login URL (or scan the QR code) it prints. In palmterm opened from the home screen, paste that URL here and tap Next."),
+		"Label":  l.tr("ログイン用の URL", "Login URL"),
+		"Button": l.tr("次へ", "Next"),
 	})
 }
 
@@ -196,7 +198,7 @@ func (s *server) requireAuth(next http.Handler) http.Handler {
 				notLoggedInPage(w, r)
 				return
 			}
-			http.Error(w, tr("ログインしていません。PC で palmterm url を実行し、出たログイン用の URL（QR コード）を開いてください", "Not logged in. Run palmterm url on the PC and open the login URL (or scan the QR code) it prints"), http.StatusUnauthorized)
+			http.Error(w, langOf(r).tr("ログインしていません。PC で palmterm url を実行し、出たログイン用の URL（QR コード）を開いてください", "Not logged in. Run palmterm url on the PC and open the login URL (or scan the QR code) it prints"), http.StatusUnauthorized)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, dev.ID)))
@@ -233,6 +235,7 @@ func (s *server) handleDevices(w http.ResponseWriter, r *http.Request) {
 // 端末のログインを取り消す。{"id": …} を省くと、問い合わせた端末自身（ログアウト）。
 // 取り消した端末の端末の接続も切る。
 func (s *server) handleRevokeDevice(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	var req struct {
 		ID string `json:"id"`
 	}
@@ -251,7 +254,7 @@ func (s *server) handleRevokeDevice(w http.ResponseWriter, r *http.Request) {
 		log.Printf(tr("ログインした端末の記録を書けませんでした: %v", "Could not save the logged-in devices: %v"), err)
 	}
 	if !ok {
-		http.Error(w, tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
+		http.Error(w, l.tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
 		return
 	}
 	s.clients.closeDevice(id)
@@ -263,6 +266,7 @@ func (s *server) handleRevokeDevice(w http.ResponseWriter, r *http.Request) {
 
 // 端末に名前を付ける（{"id": …, "name": …}。name が空なら付けた名前を消す）。
 func (s *server) handleRenameDevice(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	var req struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
@@ -276,7 +280,7 @@ func (s *server) handleRenameDevice(w http.ResponseWriter, r *http.Request) {
 		log.Printf(tr("ログインした端末の記録を書けませんでした: %v", "Could not save the logged-in devices: %v"), err)
 	}
 	if !ok {
-		http.Error(w, tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
+		http.Error(w, l.tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -31,9 +31,10 @@ type clipItem struct {
 }
 
 func (s *server) handleClipboard(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	items, err := listClipboard()
 	if err != nil {
-		http.Error(w, tr("tmux のバッファを取得できませんでした: ", "Could not list the tmux buffers: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, l.tr("tmux のバッファを取得できませんでした: ", "Could not list the tmux buffers: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -43,11 +44,12 @@ func (s *server) handleClipboard(w http.ResponseWriter, r *http.Request) {
 
 // 一覧から消す（同じ中身のバッファをまとめて消す）。消したあとの一覧を返す。
 func (s *server) handleClipboardDelete(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	var req struct {
 		Names []string `json:"names"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil || len(req.Names) == 0 {
-		http.Error(w, tr("削除するバッファを読み取れませんでした", "Could not read the buffers to delete"), http.StatusBadRequest)
+		http.Error(w, l.tr("削除するバッファを読み取れませんでした", "Could not read the buffers to delete"), http.StatusBadRequest)
 		return
 	}
 	for _, name := range req.Names {

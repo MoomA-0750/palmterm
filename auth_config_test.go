@@ -224,7 +224,7 @@ func TestDevicesFromBeforeTheUpdateStillWork(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "palmterm", "token"), []byte("oldtoken\n"), 0o600)
 	path := filepath.Join(dir, "palmterm", "devices.json")
 	// 更新前の palmterm が、token ファイルのトークンでログインさせたときの記録
-	secret, err := newDeviceStore(path, "oldtoken").login("iPhone", "")
+	secret, err := newDeviceStore(path, "oldtoken").login("iPhone", "", langEn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func TestDevicesListLogoutAndRevoke(t *testing.T) {
 func TestDevicesSurviveRestartButNotTokenChange(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "devices.json")
 	d := newDeviceStore(path, "tok1")
-	secret, err := d.login("", "")
+	secret, err := d.login("", "", langEn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,14 +392,22 @@ func getConfig(t *testing.T, s *server) configResponse {
 	return c
 }
 
-func TestConfigDefaultsToEnglishWithoutAFile(t *testing.T) {
+func TestConfigDefaultsToAutoWithoutAFile(t *testing.T) {
 	s := newTestServer(t)
 	c := getConfig(t, s)
-	if c.Language != "en" || c.Keys != nil || c.Error != "" || c.Path != settings.path {
+	if c.Language != "auto" || c.Keys != nil || c.Error != "" || c.Path != settings.path {
 		t.Fatalf("%+v", c)
 	}
+	// auto のとき、PC の側の文は PC の言語
+	t.Setenv("LC_ALL", "")
+	t.Setenv("LC_MESSAGES", "")
+	t.Setenv("LANG", "en_US.UTF-8")
 	if tr("日本語", "English") != "English" {
-		t.Fatal("既定は英語のはずです")
+		t.Fatal("LANG が英語なら英語のはずです")
+	}
+	t.Setenv("LANG", "ja_JP.UTF-8")
+	if tr("日本語", "English") != "日本語" {
+		t.Fatal("LANG が日本語なら日本語のはずです")
 	}
 }
 
@@ -463,7 +471,7 @@ func TestConfigErrorsFallBackToDefaults(t *testing.T) {
 			s := newTestServer(t)
 			writeConfig(t, body)
 			c := getConfig(t, s)
-			if c.Error == "" || c.Language != "en" || c.Keys != nil {
+			if c.Error == "" || c.Language != "auto" || c.Keys != nil {
 				t.Fatalf("%+v", c)
 			}
 		})
@@ -532,7 +540,7 @@ rows = 2
 		t.Fatalf("%+v", c)
 	}
 	writeConfig(t, "version = 3\nlanguage = \"fr\"\n")
-	if c := getConfig(t, s); c.Newer != 3 || c.Error != "" || c.Language != "en" {
+	if c := getConfig(t, s); c.Newer != 3 || c.Error != "" || c.Language != "auto" {
 		t.Fatalf("%+v", c)
 	}
 
@@ -598,7 +606,7 @@ base = "dracula"
 		}
 	}
 	writeConfig(t, "language = \"en\"\n[theme]\nname = \"light\"\nbackgroud = \"#000000\"\n")
-	if c := getConfig(t, s); !strings.Contains(c.Error, "theme.backgroud") || c.Language != "en" {
+	if c := getConfig(t, s); !strings.Contains(c.Error, "theme.backgroud") || c.Language != "auto" {
 		t.Fatalf("%+v", c)
 	}
 

@@ -27,6 +27,7 @@ type controlMessage struct {
 
 // 接続ごとに tmux のクライアントを1つ起動する。切断してもセッションは tmux に残る。
 func (s *server) handleTerminal(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	s.terminals.Add(1)
 	defer s.terminals.Done()
 	session := s.session
@@ -53,7 +54,7 @@ func (s *server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 	ptmx, err := pty.StartWithSize(cmd, size)
 	if err != nil {
 		log.Printf(tr("tmux を起動できませんでした: %v", "Could not start tmux: %v"), err)
-		conn.Close(websocket.StatusInternalError, tr("tmux を起動できませんでした", "Could not start tmux"))
+		conn.Close(websocket.StatusInternalError, l.tr("tmux を起動できませんでした", "Could not start tmux"))
 		return
 	}
 	defer func() {
@@ -73,7 +74,7 @@ func (s *server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 		send:      func(ctx context.Context, msg []byte) error { return conn.Write(ctx, websocket.MessageText, msg) },
 		lastInput: time.Now(),
 		device:    deviceID(r),
-		close:     func() { conn.Close(websocket.StatusPolicyViolation, tr("ログアウトしました", "Logged out")) },
+		close:     func() { conn.Close(websocket.StatusPolicyViolation, l.tr("ログアウトしました", "Logged out")) },
 	}
 	s.clients.add(tc)
 	defer s.clients.remove(tc)
@@ -103,7 +104,7 @@ func (s *server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if err != nil {
-				conn.Close(websocket.StatusNormalClosure, tr("tmux が終了しました", "tmux exited"))
+				conn.Close(websocket.StatusNormalClosure, l.tr("tmux が終了しました", "tmux exited"))
 				return
 			}
 		}

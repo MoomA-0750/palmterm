@@ -319,6 +319,12 @@ func TestLanguageIsWrittenBackKeepingTheRest(t *testing.T) {
 	if info, _ := os.Stat(settings.path); info.Mode().Perm() != 0o600 {
 		t.Fatalf("権限: %v", info.Mode())
 	}
+
+	// 「自動」は auto と書く
+	choose("auto")
+	if got, want := readConfigFile(t), "version = 2\nlanguage = \"auto\"\n"; got != want {
+		t.Fatalf("auto の中身:\n%q", got)
+	}
 }
 
 // 書き間違いがあって読めない設定ファイルには言語も書き戻さず、理由を返す。知らない言語は断る。

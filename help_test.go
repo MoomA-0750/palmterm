@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// palmterm -help のオプションの説明は設定の言語で出る。設定が無い・en なら英語のまま。
+// palmterm -help のオプションの説明は設定の言語で出る。en なら英語のまま。設定が無い・auto なら PC の言語（LANG など）。
 func TestHelpLanguage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("実行ファイルを作るので -short では飛ばす")
@@ -30,14 +30,16 @@ func TestHelpLanguage(t *testing.T) {
 	}
 	jaPath := writeConfig("ja", "ja")
 	writeConfig("en", "en")
+	writeConfig("auto", "auto")
 	// 設定の置き場所を conf にして -help を出す（args が無ければ -help だけ）。終了コード 0 で、標準エラーに出る。
+	osLang := "en_US.UTF-8"
 	help := func(t *testing.T, conf string, args ...string) string {
 		t.Helper()
 		if len(args) == 0 {
 			args = []string{"-help"}
 		}
 		cmd := exec.Command(bin, args...)
-		cmd.Env = append(os.Environ(), "HOME="+dir, "XDG_CONFIG_HOME="+conf, "XDG_CACHE_HOME="+dir)
+		cmd.Env = append(os.Environ(), "HOME="+dir, "XDG_CONFIG_HOME="+conf, "XDG_CACHE_HOME="+dir, "LC_ALL=", "LC_MESSAGES=", "LANG="+osLang)
 		var stderr strings.Builder
 		cmd.Stderr = &stderr
 		if err := cmd.Run(); err != nil {
@@ -98,6 +100,17 @@ func TestHelpLanguage(t *testing.T) {
 	// -config で指した設定の言語も、-help の前でも後でも効く。
 	t.Run("ja-config-before", func(t *testing.T) { check(t, help(t, filepath.Join(dir, "none"), "-config", jaPath, "-help")) })
 	t.Run("ja-config-after", func(t *testing.T) { check(t, help(t, filepath.Join(dir, "none"), "-help", "--config="+jaPath)) })
+	if auto := help(t, filepath.Join(dir, "auto")); auto != none {
+		t.Errorf("language = \"auto\" で PC が英語の -help が設定の無いときと違います:\n%s\n---\n%s", auto, none)
+	}
+	// auto・設定が無いときは PC の言語。PC が日本語なら日本語、en と決めていれば PC が日本語でも英語。
+	osLang = "ja_JP.UTF-8"
+	t.Run("auto-os-ja", func(t *testing.T) { check(t, help(t, filepath.Join(dir, "auto"))) })
+	t.Run("none-os-ja", func(t *testing.T) { check(t, help(t, filepath.Join(dir, "none"))) })
+	if en := help(t, filepath.Join(dir, "en")); en != none {
+		t.Errorf("language = \"en\" なら PC が日本語でも英語のはずです:\n%s", en)
+	}
+	osLang = "en_US.UTF-8"
 
 	// flag の定義と日本語の説明の数が合っている（新しいオプションの訳し忘れを見つける）。
 	if n := strings.Count(none, "\n  -"); n != len(flagUsageJa) {

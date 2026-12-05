@@ -57,6 +57,9 @@ type pushSubscription struct {
 	Endpoint string `json:"endpoint"`
 	P256dh   string `json:"p256dh"` // 端末の公開鍵（P-256 の点、65 バイト）
 	Auth     string `json:"auth"`   // 端末と分け合った秘密（16 バイト）
+	// 通知を有効にしたときのブラウザの言語（Accept-Language から。"ja" か "en"）。設定の language が auto のとき、
+	// 「完了しました」をこの言語で送る
+	Lang string `json:"lang,omitempty"`
 }
 
 var b64 = base64.RawURLEncoding
@@ -322,13 +325,9 @@ func truncateRunes(s string, n int) string {
 }
 
 // 帯に送る知らせ（relayNotify の msg）から通知の中身を作る。題はウィンドウ（1:build）、無ければ palmterm。
-// 文が空なら設定の言語の「終わりました」。
+// 文が空なら Body も空のままにし、送るときに端末ごとの言語の「完了しました」にする（pushNotify）。
 func newPushPayload(msg map[string]any) pushPayload {
-	p := pushPayload{Title: "palmterm", Body: msg["text"].(string)}
-	if p.Body == "" {
-		p.Body = tr("完了しました", "Done")
-	}
-	p.Body = truncateRunes(p.Body, maxPushBodyRunes)
+	p := pushPayload{Title: "palmterm", Body: truncateRunes(msg["text"].(string), maxPushBodyRunes)}
 	if w, ok := msg["window"].(int); ok {
 		p.Window = &w
 		p.Title = fmt.Sprint(w)
@@ -347,7 +346,6 @@ func (s *server) pushNotify(ctx context.Context, payload pushPayload, shown map[
 	if s.push == nil {
 		return 0
 	}
-	body, _ := json.Marshal(payload)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	n := 0
@@ -355,6 +353,11 @@ func (s *server) pushNotify(ctx context.Context, payload pushPayload, shown map[
 		if shown[id] {
 			continue
 		}
+		p := payload
+		if p.Body == "" {
+			p.Body = pushLang(sub).tr("完了しました", "Done")
+		}
+		body, _ := json.Marshal(p)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -382,8 +385,9 @@ func (s *server) pushNotify(ctx context.Context, payload pushPayload, shown map[
 
 // GET /api/push：サーバーの公開鍵と、この端末が通知を有効にしているか。
 func (s *server) handlePushState(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	if s.push == nil {
-		http.Error(w, tr("このサーバーでは通知を使えません", "Notifications are not available on this server"), http.StatusServiceUnavailable)
+		http.Error(w, l.tr("このサーバーでは通知を使えません", "Notifications are not available on this server"), http.StatusServiceUnavailable)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -396,8 +400,9 @@ func (s *server) handlePushState(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/push/subscribe：ブラウザの PushSubscription（toJSON の形）を、この端末の宛先にする。
 func (s *server) handlePushSubscribe(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	if s.push == nil {
-		http.Error(w, tr("このサーバーでは通知を使えません", "Notifications are not available on this server"), http.StatusServiceUnavailable)
+		http.Error(w, l.tr("このサーバーでは通知を使えません", "Notifications are not available on this server"), http.StatusServiceUnavailable)
 		return
 	}
 	var req struct {
@@ -411,7 +416,8 @@ func (s *server) handlePushSubscribe(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	sub := pushSubscription{Endpoint: req.Endpoint, P256dh: req.Keys.P256dh, Auth: req.Keys.Auth}
+	sub := pushSubscription{Endpoint: req.Endpoint, P256dh: req.Keys.P256dh, Auth: req.Keys.Auth,
+		Lang: string(acceptLang(r.Header.Get("Accept-Language")))}
 	if err := sub.valid(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -425,12 +431,13 @@ func (s *server) handlePushUnsubscribe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) setDevicePush(w http.ResponseWriter, r *http.Request, sub *pushSubscription) {
+	l := langOf(r)
 	ok, err := s.devices.setPush(deviceID(r), sub)
 	if err != nil {
 		log.Printf(tr("ログインした端末の記録を書けませんでした: %v", "Could not save the logged-in devices: %v"), err)
 	}
 	if !ok {
-		http.Error(w, tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
+		http.Error(w, l.tr("その端末はログインしていません", "That device is not logged in"), http.StatusNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -450,4 +457,16 @@ func (s *server) handlePushPresence(w http.ResponseWriter, r *http.Request) {
 		s.push.setVisible(deviceID(r), req.Page, req.Visible)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// 通知の既定の文の言語。設定で決めていればそれ、auto なら通知を有効にしたときのブラウザの言語、
+// それも分からなければ PC の言語。
+func pushLang(sub pushSubscription) lang {
+	if l, ok := fixedLang(configuredLanguage()); ok {
+		return l
+	}
+	if sub.Lang != "" {
+		return tagLang(sub.Lang)
+	}
+	return osLang()
 }

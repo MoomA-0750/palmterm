@@ -101,12 +101,12 @@ func randomHex(n int) string {
 }
 
 // 新しい端末を記録し、Cookie に入れる値を返す。label はログインのページで入れた名前（空なら付けない）。
-func (d *deviceStore) login(userAgent, label string) (string, error) {
+func (d *deviceStore) login(userAgent, label string, l lang) (string, error) {
 	secret := randomHex(32)
 	now := d.now()
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.devices[hashSecret(secret)] = &device{ID: randomHex(8), Hash: hashSecret(secret), Name: deviceName(userAgent), Label: cleanLabel(label), Created: now, LastSeen: now, saved: now}
+	d.devices[hashSecret(secret)] = &device{ID: randomHex(8), Hash: hashSecret(secret), Name: deviceName(userAgent, l), Label: cleanLabel(label), Created: now, LastSeen: now, saved: now}
 	return secret, d.saveLocked()
 }
 
@@ -278,7 +278,7 @@ func (d *deviceStore) saveLocked() error {
 }
 
 // User-Agent から、一覧で見分けるための短い名前を作る（例 "iPhone · Safari"）。
-func deviceName(ua string) string {
+func deviceName(ua string, l lang) string {
 	osName := ""
 	for _, c := range []struct{ key, name string }{
 		{"iPad", "iPad"}, {"iPhone", "iPhone"}, {"Android", "Android"}, {"CrOS", "ChromeOS"},
@@ -305,5 +305,5 @@ func deviceName(ua string) string {
 	case osName != "" || browser != "":
 		return osName + browser
 	}
-	return tr("不明な端末", "Unknown device")
+	return l.tr("不明な端末", "Unknown device")
 }

@@ -16,6 +16,7 @@ const (
 // 今のペインの履歴を、スクロールバックも含めて普通のテキストで返す（コピーモード用）。
 // tmux の中では画面が描き直されるだけでブラウザ側に履歴がたまらないので、tmux から取る。
 func (s *server) handleHistory(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	session := s.session
 	lines := defaultHistoryLines
 	if v, err := strconv.Atoi(r.URL.Query().Get("lines")); err == nil && v > 0 {
@@ -24,7 +25,7 @@ func (s *server) handleHistory(w http.ResponseWriter, r *http.Request) {
 	// -J は折り返された行をつなぐ。代わりに行末の空白が残るので後で落とす。
 	out, err := exec.Command("tmux", "capture-pane", "-p", "-J", "-S", "-"+strconv.Itoa(lines), "-t", session).Output()
 	if err != nil {
-		http.Error(w, tr("tmux の履歴を取得できませんでした: ", "Could not read the tmux history: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, l.tr("tmux の履歴を取得できませんでした: ", "Could not read the tmux history: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -49,16 +50,17 @@ type paneState struct {
 // 今のペインの状態。スワイプを始めたときに、画面側がスクロールのしかたを決めるのに使う。
 // ブラウザからは tmux 自身のモードしか見えず、中のアプリの状態はわからないので tmux に聞く。
 func (s *server) handlePane(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	session := s.session
 	out, err := exec.Command("tmux", "display-message", "-p", "-t", session,
 		"#{alternate_on} #{mouse_any_flag} #{pane_in_mode}").Output()
 	if err != nil {
-		http.Error(w, tr("tmux の状態を取得できませんでした: ", "Could not get the tmux state: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, l.tr("tmux の状態を取得できませんでした: ", "Could not get the tmux state: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	f := strings.Fields(string(out))
 	if len(f) != 3 {
-		http.Error(w, tr("tmux の状態を読み取れませんでした: ", "Could not parse the tmux state: ")+string(out), http.StatusInternalServerError)
+		http.Error(w, l.tr("tmux の状態を読み取れませんでした: ", "Could not parse the tmux state: ")+string(out), http.StatusInternalServerError)
 		return
 	}
 	st := paneState{AltScreen: f[0] == "1", Mouse: f[1] == "1", InMode: f[2] != "0"}

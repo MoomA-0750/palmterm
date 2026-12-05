@@ -35,9 +35,10 @@ func fontsDir() string {
 // 保存したフォントの一覧と、PC に入っているフォントの名前（パスは出さない）、組み込みのフォントの名前、
 // [font] の file にいま書いてあるもの（stack の書き方なら並びの先頭）。
 func (s *server) handleFonts(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	fonts, err := listFonts(fontsDir())
 	if err != nil {
-		http.Error(w, tr("フォントの一覧を取得できませんでした: ", "Could not list the fonts: ")+err.Error(), http.StatusInternalServerError)
+		http.Error(w, l.tr("フォントの一覧を取得できませんでした: ", "Could not list the fonts: ")+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	cfg, _ := settings.get()
@@ -79,7 +80,8 @@ func listFonts(dir string) ([]savedFont, error) {
 // 拡張子と中身の先頭の両方でフォントか確かめ、名前は fonts/ の直下のファイルにしかならない形に直す。
 // 同じ名前があれば上書きせず、後ろに番号を付ける。
 func (s *server) handleFontUpload(w http.ResponseWriter, r *http.Request) {
-	tooBig := fmt.Sprintf(tr("フォントが大きすぎます（%d MB まで）", "The font is too large (up to %d MB)"), maxFontBytes>>20)
+	l := langOf(r)
+	tooBig := fmt.Sprintf(l.tr("フォントが大きすぎます（%d MB まで）", "The font is too large (up to %d MB)"), maxFontBytes>>20)
 	r.Body = http.MaxBytesReader(w, r.Body, maxFontBytes+1<<20) // フォームの見出しの分を足す
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
 		var mbe *http.MaxBytesError
@@ -87,13 +89,13 @@ func (s *server) handleFontUpload(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, tooBig, http.StatusRequestEntityTooLarge)
 			return
 		}
-		http.Error(w, tr("ファイルを受け取れませんでした: ", "Could not receive the file: ")+err.Error(), http.StatusBadRequest)
+		http.Error(w, l.tr("ファイルを受け取れませんでした: ", "Could not receive the file: ")+err.Error(), http.StatusBadRequest)
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
 	files := r.MultipartForm.File["file"]
 	if len(files) != 1 {
-		http.Error(w, tr("フォントを1つ選んでください", "Choose one font file"), http.StatusBadRequest)
+		http.Error(w, l.tr("フォントを1つ選んでください", "Choose one font file"), http.StatusBadRequest)
 		return
 	}
 	fh := files[0]
@@ -102,7 +104,7 @@ func (s *server) handleFontUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := safeFileName(fh.Filename)
-	notFont := fmt.Sprintf(tr("%s はフォントのファイル（.ttf・.otf・.woff・.woff2）ではありません", "%s is not a font file (.ttf, .otf, .woff, .woff2)"), fh.Filename)
+	notFont := fmt.Sprintf(l.tr("%s はフォントのファイル（.ttf・.otf・.woff・.woff2）ではありません", "%s is not a font file (.ttf, .otf, .woff, .woff2)"), fh.Filename)
 	if !fontUploadExts[filepath.Ext(name)] {
 		http.Error(w, notFont, http.StatusBadRequest)
 		return
@@ -125,7 +127,7 @@ func (s *server) handleFontUpload(w http.ResponseWriter, r *http.Request) {
 	saved, err := saveFont(fontsDir(), name, src)
 	if err != nil {
 		log.Printf(tr("フォントを保存できませんでした（%s）: %v", "Could not save the font (%s): %v"), fh.Filename, err)
-		http.Error(w, fmt.Sprintf(tr("%s を保存できませんでした: ", "Could not save %s: "), fh.Filename)+err.Error(), http.StatusInternalServerError)
+		http.Error(w, fmt.Sprintf(l.tr("%s を保存できませんでした: ", "Could not save %s: "), fh.Filename)+l.text(err), http.StatusInternalServerError)
 		return
 	}
 	forgetFont() // 上書きはしないが、[font] の file が今できたファイルを指していることがある
@@ -168,11 +170,12 @@ func saveFont(dir, name string, src io.Reader) (string, error) {
 		}
 		return n, dst.Close()
 	}
-	return "", fmt.Errorf(tr("同じ名前のフォントが多すぎます: %s", "Too many fonts with the same name: %s"), name)
+	return "", errorf("同じ名前のフォントが多すぎます: %s", "Too many fonts with the same name: %s", name)
 }
 
 // 保存したフォントを消す。名前は fonts/ の直下のフォントのファイルに限る。
 func (s *server) handleFontDelete(w http.ResponseWriter, r *http.Request) {
+	l := langOf(r)
 	var req struct {
 		Name string `json:"name"`
 	}
@@ -181,12 +184,12 @@ func (s *server) handleFontDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !uploadNamePattern.MatchString(req.Name) || strings.Contains(req.Name, "..") || !fontUploadExts[strings.ToLower(filepath.Ext(req.Name))] {
-		http.Error(w, tr("名前が正しくありません", "Invalid name"), http.StatusBadRequest)
+		http.Error(w, l.tr("名前が正しくありません", "Invalid name"), http.StatusBadRequest)
 		return
 	}
 	path := filepath.Join(fontsDir(), req.Name)
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
-		http.Error(w, tr("そのフォントはありません", "No such font"), http.StatusNotFound)
+		http.Error(w, l.tr("そのフォントはありません", "No such font"), http.StatusNotFound)
 		return
 	}
 	if err := os.Remove(path); err != nil {
