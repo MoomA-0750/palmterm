@@ -3,7 +3,7 @@
 // 閉じるとこの画面に戻る。板を浮かせる大きい画面では2列にし、左に設定の行、右にどちらかの一覧を出す
 // （一覧の要素を右の列に移す。小さい画面に戻ると body に戻して隠す）。
 
-import { type Lang, LANG_NAMES, type MessageKey, t } from "./i18n";
+import { type Lang, LANG_NAMES, type LanguageSetting, type MessageKey, t } from "./i18n";
 import { icon, type IconName } from "./icons";
 import type { PushState, PushStatus } from "./push";
 import { FLOAT_QUERY } from "./sheets";
@@ -14,7 +14,7 @@ export interface SettingsOptions {
   /** キーバーを出しているか・出し分ける（このブラウザに覚える）。 */
   keybar: { shown: () => boolean; set: (shown: boolean) => void };
   /** 画面の言語。choose は設定ファイルに書き戻す（書き戻せたらページを読み込み直す）。 */
-  language: { current: () => Lang; choose: (lang: Lang) => void };
+  language: { current: () => LanguageSetting; choose: (lang: LanguageSetting) => void };
   /** ログイン中の端末の一覧（id が devices の要素）を開く。 */
   openDevices: () => void;
   /** 画面から足したフォントの一覧（id が fonts の要素）を開く（そこでフォントを選ぶ）。 */
@@ -111,12 +111,19 @@ export function setupSettings(opts: SettingsOptions) {
       showSize();
     });
 
-  // 言語。名前はそれぞれの言語で出す。選ぶと設定ファイルに書き戻して読み込み直す。
-  const langBtns = (Object.keys(LANG_NAMES) as Lang[]).map((lang) => {
-    const b = makeBtn(LANG_NAMES[lang], t("languageTitle", { name: LANG_NAMES[lang] }), () => {
-      if (lang !== opts.language.current()) opts.language.choose(lang);
-    }, "settings-language");
-    b.lang = lang;
+  // 言語。「自動」（ブラウザの言語に従う）と、それぞれの言語の名前で出す言語。選ぶと設定ファイルに書き戻して読み込み直す。
+  const choices: LanguageSetting[] = ["auto", ...(Object.keys(LANG_NAMES) as Lang[])];
+  const langBtns = choices.map((lang) => {
+    const auto = lang === "auto";
+    const b = makeBtn(
+      auto ? t("languageAuto") : LANG_NAMES[lang],
+      auto ? t("languageAutoTitle") : t("languageTitle", { name: LANG_NAMES[lang] }),
+      () => {
+        if (lang !== opts.language.current()) opts.language.choose(lang);
+      },
+      "settings-language",
+    );
+    if (!auto) b.lang = lang;
     b.dataset.lang = lang;
     return b;
   });

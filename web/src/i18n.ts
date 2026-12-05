@@ -1,4 +1,4 @@
-// 画面の文言（日本語と英語）。言語は設定ファイルの language で選ぶ。
+// 画面の文言（日本語と英語）。言語は設定ファイルの language で選ぶ（auto ならブラウザの言語。resolveLang）。
 // {name} の所は t() の2つ目の引数で埋める。
 
 const ja = {
@@ -157,6 +157,8 @@ const ja = {
   "rowKeybar": "キーバー",
   "rowLanguage": "言語",
   "languageTitle": "言語を {name} に変更（ページを再読み込みします）",
+  "languageAuto": "自動",
+  "languageAutoTitle": "ブラウザの言語に合わせる（ページを再読み込みします）",
   "settings": "設定",
   "settingsTitle": "設定（文字サイズ・フォント・テーマ・言語・キーバー・通知・ログイン中の端末）",
   "fontsOpen": "一覧",
@@ -332,6 +334,8 @@ const en: Messages = {
   "rowKeybar": "Key bar",
   "rowLanguage": "Language",
   "languageTitle": "Switch the language to {name} (reloads the page)",
+  "languageAuto": "Automatic",
+  "languageAutoTitle": "Use the browser language (reloads the page)",
   "settings": "Settings",
   "settingsTitle": "Settings (text size, fonts, theme, language, key bar, notifications, devices)",
   "fontsOpen": "List",
@@ -349,9 +353,29 @@ const en: Messages = {
 };
 
 export type Lang = "ja" | "en";
-/** 言語の名前（設定画面に、それぞれの言語で出す）。 */
-export const LANG_NAMES: Record<Lang, string> = { en: "English", ja: "日本語" };
-let messages: Messages = ja;
+/** 設定ファイルの language。auto（既定）はブラウザの言語に従う。 */
+export type LanguageSetting = "auto" | Lang;
+/** 言語の名前（設定画面に、それぞれの言語で出す）。並びは画面の並び。 */
+export const LANG_NAMES: Record<Lang, string> = { ja: "日本語", en: "English" };
+let messages: Messages = en;
+/** 試験で、二つの言語のキーがそろっているかを確かめるため。 */
+export const dictionaries: Record<Lang, Messages> = { ja, en };
+
+/**
+ * 画面の言語を決める。ja・en ならそれ。auto（や知らない値）なら、ブラウザがいちばん好む言語
+ * （navigator.languages の先頭）が日本語なら日本語、ほかは英語。分からなければ英語。
+ */
+export function resolveLang(setting: string | undefined, languages: readonly string[] = browserLanguages()): Lang {
+  if (setting === "ja" || setting === "en") return setting;
+  const first = languages[0]?.toLowerCase() ?? "";
+  return first === "ja" || first.startsWith("ja-") ? "ja" : "en";
+}
+
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === "undefined") return [];
+  if (navigator.languages?.length) return navigator.languages;
+  return navigator.language ? [navigator.language] : [];
+}
 
 export function setLang(lang: Lang) {
   messages = lang === "en" ? en : ja;

@@ -44,8 +44,8 @@ for working with TUIs such as vim, lazygit and Claude Code.
   open Settings.
 - **Settings** (from the panel) lists the text size, fonts, theme, hiding or showing the key bar, the
   logged-in devices, and the palmterm version. Close returns to the terminal.
-  Picking English or 日本語 in the Language row rewrites the `language` line of the config file and reloads
-  the page (like the theme, the other lines are kept, and every device shows the same language).
+  Picking Automatic, 日本語 or English in the Language row rewrites the `language` line of the config file and
+  reloads the page (like the theme, the other lines are kept). Automatic (the default) follows each browser's language.
   The "List" button in its Devices row lists the logged-in devices: log this one out, or revoke another (both tap
   twice) — for example a lost phone, from a device you still have. Tap a device's name to give it one
   you will recognize ("work iPad"); clear it to go back to the automatic name.
@@ -112,7 +112,7 @@ for working with TUIs such as vim, lazygit and Claude Code.
 
 - Run `palmterm notify "build finished"` inside tmux, and every connected palmterm page shows a bar at the top
   with that text and the number and name of the window it was run in. The bar stays until you tap × or the
-  bar itself; tapping the bar switches to that window. Without text it says "Done" (終わりました in Japanese).
+  bar itself; tapping the bar switches to that window. Without text it says "Done" (完了しました in Japanese).
 - To be told even when the page is closed, open the tmux panel's **Settings** on that device, turn on the
   **Notifications** switch, and allow notifications. From then on, when palmterm is not on screen on that device (you
   switched to another app or turned the screen off), the message arrives as an OS notification (Web Push).
@@ -130,7 +130,7 @@ for working with TUIs such as vim, lazygit and Claude Code.
 ### Other
 
 - If the connection drops, the tmux session stays; reconnecting shows where you left off.
-- The UI is available in English and Japanese.
+- The UI is available in English and Japanese. By default it follows the browser language (English unless it is Japanese).
 
 ## Requirements
 
@@ -227,7 +227,7 @@ so it is a good starting point.
 
 ```toml
 version = 2            # config format version (defaults to 1; version 1 files still work)
-language = "en"        # "en" (default) or "ja"
+language = "auto"      # "auto" (default: follow the browser / PC language), "ja" or "en"
 
 [[keys]]
 key = "esc"

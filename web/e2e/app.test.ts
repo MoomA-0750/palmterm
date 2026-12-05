@@ -166,7 +166,7 @@ beforeAll(async () => {
   await waitUntil("サーバーが立ち上がる", async () => fetch(`${base}/`, { redirect: "manual" }).then((r) => r.status === 401, () => false));
 
   browser = await chromium.launch({ executablePath: CHROMIUM, headless: true, env: { ...process.env, XDG_DATA_HOME: browserData } });
-  const context = await browser.newContext({ viewport: { width: 400, height: 760 } });
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
   await context.addInitScript(() => {
     const w = window as unknown as { __sent: string[]; __sockets: WebSocket[] };
     w.__sent = [];
@@ -562,7 +562,7 @@ describe("tmux のタブとパネル", () => {
     expect(await page.locator("#keybar").isHidden()).toBe(true);
     expect(await page.locator("#tabbar #tmux-btn").isVisible()).toBe(true);
 
-    const other = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
       await login(otherPage);
@@ -910,7 +910,7 @@ text = ":wq"
     expect(await page.evaluate(() => (window as unknown as { notReloaded?: boolean }).notReloaded)).toBe(true);
 
     // 別の端末で読み込み直しても同じ順
-    const other = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
       await login(otherPage);
@@ -1093,7 +1093,7 @@ family = "Palmterm Local"
     expect(readFileSync(configPath, "utf8")).toBe(written);
 
     // 別の端末で読み込み直しても同じテーマ・フォント
-    const other = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
       await login(otherPage);
@@ -1166,7 +1166,7 @@ family = "Palmterm Local"
     expect(await page.locator("#settings .settings-language.on").getAttribute("data-lang")).toBe("ja");
 
     // 別の端末で読み込み直しても日本語
-    const other = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
       await login(otherPage);
@@ -1197,7 +1197,7 @@ family = "Palmterm Local"
     const bad = `language = "ja"\n[theme]\nbackgroud = "#000000"\n`;
     writeFileSync(configPath, bad);
     await openPage();
-    expect(await settingsTitle(page)).toEqual(["en", "Settings"]); // 読めないので既定の英語
+    expect(await settingsTitle(page)).toEqual(["en", "Settings"]); // 読めないので既定の auto（このブラウザは英語）
     await page.evaluate(() => ((window as unknown as { __notReloaded: boolean }).__notReloaded = true));
     await page.locator("#tmux-btn").click();
     await page.locator('#tmuxpanel button[title^="Settings"]').click();
@@ -1206,6 +1206,57 @@ family = "Palmterm Local"
     expect(await page.locator("#toast").textContent()).toContain("theme.backgroud");
     expect(readFileSync(configPath, "utf8")).toBe(bad);
     expect(await page.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded)).toBe(true);
+
+    rmSync(configPath, { force: true });
+    await openPage();
+  }, 45_000);
+
+  it("設定が auto（無いときも）なら、画面・サーバーの応答・ログインのページはブラウザの言語。「自動」を選ぶと language = \"auto\" と書き、ブラウザの言語に戻る", async () => {
+    const settingsTitle = (p: Page) => p.evaluate(() => [document.documentElement.lang, document.getElementById("settings-title")?.textContent]);
+    // 「設定」は言語によらず tmux パネルの3行目の最後のボタン
+    const openAnySettings = async (p: Page) => {
+      await p.locator("#tmux-btn").click();
+      await p.locator("#tmuxpanel .tmux-row").nth(2).locator("button").last().click();
+      await p.locator("#settings").waitFor({ state: "visible" });
+    };
+    rmSync(configPath, { force: true });
+    const ja = await browser.newContext({ locale: "ja-JP", viewport: { width: 400, height: 760 } });
+    try {
+      const p = await ja.newPage();
+      await p.goto(loginURL(base));
+      expect(await p.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await p.locator("#login button[type=\"submit\"]").textContent()).toBe("ログイン");
+      await p.locator('#login button[type="submit"]').click();
+      await p.waitForURL(`${base}/`);
+      await p.waitForFunction(() => document.querySelector(".term-row") !== null);
+      expect(await settingsTitle(p)).toEqual(["ja", "設定"]);
+      // サーバーが返す文も日本語
+      const msg = await p.evaluate(async () => (await fetch("/api/config/appearance", { method: "POST", body: "{}" })).text());
+      expect(msg.trim()).toBe("変更する項目がありません");
+      await openAnySettings(p);
+      expect(await p.locator("#settings .settings-language.on").getAttribute("data-lang")).toBe("auto");
+      expect(await p.locator("#settings .settings-language").allTextContents()).toEqual(["自動", "日本語", "English"]);
+
+      // English を選び、「自動」を選び直すと auto と書いて、ブラウザの言語（日本語）に戻る
+      let loaded = p.waitForEvent("load");
+      await p.locator('#settings .settings-language[data-lang="en"]').click();
+      await loaded;
+      await p.waitForFunction(() => document.querySelector(".term-row") !== null);
+      expect(await settingsTitle(p)).toEqual(["en", "Settings"]);
+      await openAnySettings(p);
+      loaded = p.waitForEvent("load");
+      await p.locator('#settings .settings-language[data-lang="auto"]').click();
+      await loaded;
+      await p.waitForFunction(() => document.querySelector(".term-row") !== null);
+      expect(await settingsTitle(p)).toEqual(["ja", "設定"]);
+      expect(readFileSync(configPath, "utf8")).toBe(`version = 2\nlanguage = "auto"\n`);
+    } finally {
+      await ja.close();
+    }
+
+    // 同じ設定でも、英語のブラウザでは英語
+    await openPage();
+    expect(await settingsTitle(page)).toEqual(["en", "Settings"]);
 
     rmSync(configPath, { force: true });
     await openPage();
@@ -1586,7 +1637,7 @@ describe("タッチ操作", () => {
 
 describe("LAN（HTTPS）", () => {
   it("自分で署名した証明書の HTTPS でログインでき、端末につながり、クリップボードを読める安全な接続になる", async () => {
-    const context = await browser.newContext({ viewport: { width: 400, height: 760 }, ignoreHTTPSErrors: true });
+    const context = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 }, ignoreHTTPSErrors: true });
     try {
       const lan = await context.newPage();
       await login(lan, lanBase);
@@ -1630,8 +1681,8 @@ describe("別のサイトから", () => {
 describe("ログイン中の端末", () => {
   it("一覧で端末に名前を付けられ、ほかの端末を取り消すとその端末はつながらなくなり、自分はログアウトできる", async () => {
     const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-    const phoneContext = await browser.newContext({ viewport: { width: 400, height: 760 }, userAgent: IPHONE });
-    const pcContext = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const phoneContext = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 }, userAgent: IPHONE });
+    const pcContext = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       // 使い捨ての URL を開くと名前の欄（自動の名前を薄く出す）と「ログイン」ボタンのページが出る。押すとログインし、同じ URL はもう使えない
       const phone = await phoneContext.newPage();
@@ -1703,7 +1754,7 @@ describe("ホーム画面のアプリ", () => {
     expect(await page.locator('link[rel="apple-touch-icon"]').getAttribute("href")).toBe("/icons/icon-180.png");
 
     // ブラウザとログインの記録が分かれたホーム画面のアプリ（Cookie の無い別の記録）
-    const app = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const app = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const p = await app.newPage();
       const manifest = await (await p.request.get(`${base}${href}`)).json();
@@ -1738,7 +1789,7 @@ describe("ホームバーの余白", () => {
 
   /** userAgent を名乗る記録でログインし、ホームバーの分の余白（34px）がある画面として開く。 */
   async function openAs(userAgent: string) {
-    const ctx = await browser.newContext({ viewport: { width: 400, height: 760 }, userAgent });
+    const ctx = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 }, userAgent });
     const p = await ctx.newPage();
     const cdp = await ctx.newCDPSession(p);
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
@@ -1854,7 +1905,7 @@ describe("ブラウザの受け渡し", () => {
 
 describe("palmterm notify", () => {
   it("tmux の中で打つと、つながっているすべての画面に文とウィンドウの帯が出て、押すとそのウィンドウに移る。× でも消える。文を省くと設定の言語の「終わりました」。palmterm が動いていなくても 0 で終わる", async () => {
-    const other = await browser.newContext({ viewport: { width: 400, height: 760 } });
+    const other = await browser.newContext({ locale: "en-US", viewport: { width: 400, height: 760 } });
     try {
       const otherPage = await other.newPage();
       await login(otherPage);
@@ -1949,6 +2000,7 @@ describe("通知（Web Push）", () => {
     await page.locator("#settings-close").click();
 
     const iphone = await browser.newContext({
+      locale: "en-US",
       viewport: { width: 390, height: 760 },
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
     });

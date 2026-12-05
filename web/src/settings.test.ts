@@ -201,18 +201,29 @@ describe("設定画面のテーマの行", () => {
 });
 
 describe("設定画面の言語の行", () => {
-  it("English と日本語をそれぞれの言語の名前で並べ、今のものに印を付ける。今と違うものを押すと選ぶ", () => {
+  it("「自動」と、日本語・English をそれぞれの言語の名前で並べ、今のものに印を付ける。今と違うものを押すと選ぶ", () => {
     setLang("ja");
     const chosen: string[] = [];
     const s = makeSettings({ language: { current: () => "ja", choose: (lang) => chosen.push(lang) } });
     const btns = [...s.el.querySelectorAll<HTMLButtonElement>(".settings-language")];
     expect(rowOf(btns[0])?.querySelector(".settings-label")?.textContent).toBe("言語");
-    expect(btns.map((b) => b.textContent)).toEqual(["English", "日本語"]);
+    expect(btns.map((b) => b.textContent)).toEqual(["自動", "日本語", "English"]);
+    expect(btns.map((b) => b.dataset.lang)).toEqual(["auto", "ja", "en"]);
+    expect(btns.map((b) => b.lang)).toEqual(["", "ja", "en"]);
     expect(btns.filter((b) => b.classList.contains("on")).map((b) => b.dataset.lang)).toEqual(["ja"]);
 
     btns[1].click(); // 今の言語は選び直さない
+    btns[2].click();
     btns[0].click();
-    expect(chosen).toEqual(["en"]);
+    expect(chosen).toEqual(["en", "auto"]);
+  });
+
+  it("設定が auto なら「自動」に印を付ける。英語の画面では Automatic", () => {
+    setLang("en");
+    const s = makeSettings({ language: { current: () => "auto", choose: () => {} } });
+    const btns = [...s.el.querySelectorAll<HTMLButtonElement>(".settings-language")];
+    expect(btns.map((b) => b.textContent)).toEqual(["Automatic", "日本語", "English"]);
+    expect(btns.filter((b) => b.classList.contains("on")).map((b) => b.dataset.lang)).toEqual(["auto"]);
   });
 });
 

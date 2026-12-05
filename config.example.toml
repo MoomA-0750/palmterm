@@ -7,8 +7,8 @@
 # 設定ファイルの書き方の版 / Config format version（書かなければ 1 / defaults to 1。版 1 の書き方もそのまま読める / version 1 files still work）
 version = 2
 
-# 画面の言語 / UI language: "en"（既定 / default）or "ja"
-language = "en"
+# 画面の言語 / UI language: "auto"（既定。ブラウザ・PC の言語に従う / default: follow the browser or PC language）, "ja" or "en"
+language = "auto"
 
 # 画面の色 / Colors
 [theme]

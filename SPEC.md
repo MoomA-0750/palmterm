@@ -11,10 +11,11 @@
 - （仮）ブラウザごとに tmux のクライアントを1つ起動し、同じセッション（既定は `main`。無ければ作る）につなぐ。PC で作業していた続きをそのまま触れる
 - （仮）端末の文字は DOM に描くので、OS の文字選択が使える
 - （仮）切断されても tmux のセッションは残り、間隔を広げながらつなぎ直し、続きから表示する
-- （仮）画面の言語は英語（既定）と日本語。起動時の案内とログも設定の言語で出す
-- （確定）`palmterm -help` のオプションの説明も設定の言語で出す。`-config` で指した設定ファイル（`-help` の前でも後でも）か既定の置き場所の設定を読み、`language = "ja"` なら説明と既定値の書き添え（`（既定: …）`）を日本語にする。設定が無い・`en`・読めないときは Go の flag の既定の英語のまま
+- （確定）画面の言語は日本語と英語。設定ファイルの `language` は `auto`（既定。書かないときも）・`ja`・`en`。`ja`・`en` ならどの端末でもその言語。`auto` なら、ブラウザの画面はブラウザがいちばん好む言語（`navigator.languages` の先頭）が日本語なら日本語、ほかは英語。サーバーがブラウザへ返す文（ログインのページ・エラー）も同じく、`Accept-Language` のいちばん好む言語で選ぶ。起動時の案内・ログ・`palmterm url` などの PC の側の文は PC の言語（`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初に値のあるもの）が日本語なら日本語、ほかは英語。言語を見分けられないときは英語
+  - 確かめ方: 自動テスト `TestAcceptLanguagePicksThePreferredOne`・`TestOSLanguage`・`TestResponsesFollowTheBrowserLanguageWhenAuto`・`TestHelperErrorsAreShownInTheRequestLanguage`（lang_test.go）、`TestConfigDefaultsToAutoWithoutAFile`（auth_config_test.go）、単体テスト「resolveLang」「辞書」（web/src/i18n.test.ts。二つの言語のキーがそろっているかも）、通しのテスト「設定が auto（無いときも）なら、画面・サーバーの応答・ログインのページはブラウザの言語…」（web/e2e/app.test.ts）
+- （確定）`palmterm -help` のオプションの説明も設定の言語で出す。`-config` で指した設定ファイル（`-help` の前でも後でも）か既定の置き場所の設定を読み、`language = "ja"` なら説明と既定値の書き添え（`（既定: …）`）を日本語にし、`en` なら Go の flag の既定の英語のまま。設定が無い・`auto`・読めないときは PC の言語（上と同じ）
   - 確かめ方: 自動テスト `TestHelpLanguage`（help_test.go）
-  - 実物での確かめ方: `language = "ja"` の設定ファイルを作り、`palmterm -config <そのファイル> -help` → 見出しが「<実行ファイル> の使い方:」で、各オプションの説明が日本語、既定値は「（既定: …）」で出る。`language = "en"` なら英語のまま
+  - 実物での確かめ方: `language = "ja"` の設定ファイルを作り、`palmterm -config <そのファイル> -help` → 見出しが「<実行ファイル> の使い方:」で、各オプションの説明が日本語、既定値は「（既定: …）」で出る。`language = "en"` なら英語のまま。`language = "auto"` なら `LANG=ja_JP.UTF-8` で日本語、`LANG=en_US.UTF-8` で英語
 - （確定）`palmterm -version` で `palmterm <版>` を1行出して終わる（終了コード 0。サーバーは起動しない）。版はビルド時に `-ldflags "-X main.version=..."` で埋め込み、`make` では `git describe --tags --always --dirty` の値を入れる。埋め込まなければ `dev`。commit を進めて `make` すれば新しい版で作り直す（`make -B` は要らない）。版もファイルも変わっていなければ作り直さない。タグ名に `'` `"` `$` などが入っていても同じように動く
   - 確かめ方: 自動テスト `TestVersionFlag`、`TestMakefileEmbedsGitDescribe`、`TestMakeRebuildsOnlyWhenVersionChanges`（version_test.go）
 - （確定）`make` は画面の元（`web/src`、`web/public` の `sw.js`・アイコン・manifest など、`web/index.html`）のどれかが変わっていれば画面を作り直して palmterm を作る（`touch web/index.html` は要らない）。何も変わっていなければ作り直さない
@@ -185,7 +186,7 @@
 - （確定）ウィンドウの付いた帯を押すと、そのウィンドウに切り替わって帯が消える（ほかの画面の帯は残る）。ウィンドウの無い帯は押すと消えるだけ
   - ウィンドウは ID（`@N`）で指す。`renumber-windows` が on でほかのウィンドウを閉じて番号がずれても、打ったウィンドウに移る（帯に出す番号は打ったときのまま）。打ったウィンドウが閉じられていれば、ほかのウィンドウには移らず、帯が消えるだけ（知らせも出さない）
   - 確かめ方: 自動テスト `TestNotifyWindowAfterRenumber`（notify_test.go）、単体テスト「palmterm notify の帯」（web/src/notices.test.ts）、通しのテスト「palmterm notify」（web/e2e/app.test.ts）
-- （確定）文を省いて `palmterm notify` だけを打つと、画面の言語で「完了しました」（英語なら「Done」）の帯が出る
+- （確定）文を省いて `palmterm notify` だけを打つと、その画面の言語で「完了しました」（英語なら「Done」）の帯が出る
   - 確かめ方: 単体テスト「palmterm notify の帯」（web/src/notices.test.ts）、通しのテスト「palmterm notify」（web/e2e/app.test.ts）
 - （確定）帯もプッシュ（下の「通知」）もどの端末にも届かない（`no palmterm page is open and no device has notifications turned on`）・palmterm が動いていない（`palmterm is not running`）ときは、標準エラーにそう出して終了コード 0 で終わる。Claude Code のフックや `make; palmterm notify` を止めないため。帯かプッシュのどちらかが1つでも届いたときは何も出さない（プッシュは受け口が 2xx を返したら届いたとみなす）
   - 確かめ方: 自動テスト `TestNotifyWithoutPagesOrServer`（notify_test.go）、`TestNotifyPushesOnlyToDevicesNotShowing`・`TestNotifyPushStopsWhenTurnedOffOrLoggedOut`・`TestPushDropsGoneSubscriptions`（push_test.go）、通しのテスト「palmterm notify」（web/e2e/app.test.ts。動いていないとき）
@@ -197,7 +198,7 @@
   - 有効にすると、ブラウザのプッシュの宛先（PushSubscription）を作り、`POST /api/push/subscribe` でサーバーに渡す。サーバーはそれをログインした端末の記録（devices.json）の、その端末のところに持つ。サーバーの鍵は `GET /api/push` で受け取る。前の宛先があれば作り直す
   - 確かめ方: 単体テスト「設定画面の通知の行」（web/src/settings.test.ts）、「通知を使えるか」（web/src/push.test.ts）、通しのテスト「設定画面の「通知」の行は…」（web/e2e/app.test.ts）、自動テスト `TestPushSubscribeValidates`（push_test.go）
   - 実機での確かめ方: HTTPS（`tailscale serve` など）で開き、ホーム画面に追加した palmterm で tmux パネル →「設定」→「通知」のスイッチを押す → 許可を求められ、許すとスイッチがオンの位置になる。もう一度押すと切の位置に戻る。Safari のタブで開くと、スイッチが薄く押せなくなり、ホーム画面から開くよう理由が出る
-- （確定）通知を有効にした端末で palmterm を閉じている（別のアプリに切り替えた・画面を消した）とき、tmux で `palmterm notify ビルドが終わった` を打つと、その端末に題 `1:build`・本文 `ビルドが終わった` の OS の通知が届く。ウィンドウが無ければ題は `palmterm`、文を省けば本文は設定の言語の「完了しました」。本文は 500 文字で切る（プッシュで送れる中身は 4KB まで）
+- （確定）通知を有効にした端末で palmterm を閉じている（別のアプリに切り替えた・画面を消した）とき、tmux で `palmterm notify ビルドが終わった` を打つと、その端末に題 `1:build`・本文 `ビルドが終わった` の OS の通知が届く。ウィンドウが無ければ題は `palmterm`、文を省けば本文は「完了しました」（設定の `language` が `ja`・`en` ならその言語、`auto` なら通知を有効にしたときのブラウザの言語。確かめ方: `TestPushDefaultBodyFollowsLanguage`（lang_test.go））。本文は 500 文字で切る（プッシュで送れる中身は 4KB まで）
   - 送り方: 中身を端末の鍵で暗号化し（RFC 8291 の aes128gcm）、サーバーの鍵で署名した VAPID（RFC 8292、ES256、aud は受け口のオリジン、期限 12 時間）を添えて宛先に POST する（TTL 24 時間、Urgency high）。サーバーの鍵は `~/.config/palmterm/vapid.pem`（0600。無ければ作る。用意できなければ通知だけ使わない）。受け口が 404・410（もう無い）を返した宛先は消す
   - 確かめ方: 自動テスト `TestPushEncryptsAndSigns`（テスト用の受け口が端末の鍵で復号し、VAPID の署名をサーバーの公開鍵で確かめる）、`TestVAPIDKeyIsKept`（push_test.go）
   - 実機での確かめ方: 上で通知を有効にした端末で palmterm を閉じ、PC の tmux のウィンドウ build（1 番）で `palmterm notify "ビルドが終わった"` → 端末に「1:build」「ビルドが終わった」の通知が届く
@@ -314,12 +315,12 @@
 
 ## 画面で言語を選ぶ
 
-- （確定）設定画面の「言語」の行に「English」「日本語」を（それぞれの言語の名前で）並べ、今のものに印を付ける。今と違うものを押すと、設定ファイルの `language` を書き換え、ページを読み込み直してその言語の画面になる（画面の文言は読み込むときに決めるので、テーマと違って読み込み直す）。今の言語を押しても何もしない。別の端末で読み込み直しても同じ言語になる（設定ファイルが正本）
-  - 確かめ方: `TestLanguageIsWrittenBackKeepingTheRest`（configwrite_test.go）、単体テスト「設定画面の言語の行」（web/src/settings.test.ts）、通しのテスト「設定画面で言語を選ぶと設定ファイルの language の行だけが書き換わり、…」（web/e2e/app.test.ts。読み込み直したページと別のブラウザで、画面の言語が変わったことを確かめる）
-  - 実機での確かめ方: `make install` して palmterm を再起動し、スマホで tmux パネル →「設定」→「言語」の「日本語」→ ページが読み込み直されて日本語の画面になり、PC の `~/.config/palmterm/config.toml` に `language = "ja"` が入る。別の端末で読み込み直しても日本語
+- （確定）設定画面の「言語」の行に「自動」「日本語」「English」を（「自動」は画面の言語で、ほかはそれぞれの言語の名前で）並べ、今の設定に印を付ける。今と違うものを押すと、設定ファイルの `language` を `auto`・`ja`・`en` に書き換え、ページを読み込み直してその言語の画面になる（画面の文言は読み込むときに決めるので、テーマと違って読み込み直す）。今の設定を押しても何もしない。設定ファイルが正本なので、別の端末で読み込み直しても同じ設定になる（「自動」なら各端末のブラウザの言語）
+  - 確かめ方: `TestLanguageIsWrittenBackKeepingTheRest`（configwrite_test.go）、単体テスト「設定画面の言語の行」（web/src/settings.test.ts）、通しのテスト「設定画面で言語を選ぶと設定ファイルの language の行だけが書き換わり、…」と「設定が auto（無いときも）なら、…」（web/e2e/app.test.ts。読み込み直したページと別のブラウザで、画面の言語が変わったことを確かめる）
+  - 実機での確かめ方: `make install` して palmterm を再起動し、スマホで tmux パネル →「設定」→「言語」の「日本語」→ ページが読み込み直されて日本語の画面になり、PC の `~/.config/palmterm/config.toml` に `language = "ja"` が入る。別の端末で読み込み直しても日本語。「自動」を押すと `language = "auto"` になり、iPhone・iPad の言語（設定 → 一般 → 言語と地域）に合わせた画面になる
 - （確定）書き戻すのは `language` の行だけで、コメント（行の後ろのものも）・ほかの項目・並び順・改行の形（CRLF）・権限はそのまま。行が無ければ最初のテーブルより前の最後の項目の後ろに足す（項目が無ければ先頭のコメントのまとまりの後ろ、テーブルしか無ければファイルの先頭に1行空けて）。ファイルが無ければ `version = 2` と `language` だけのファイルを作る。リンク・一時ファイルでの置き換え・書いたあとの読み直しはテーマ・フォントと同じ
   - 確かめ方: `TestLanguageIsWrittenBackKeepingTheRest`（configwrite_test.go）と上の通しのテスト（書き戻したファイルの中身を丸ごと比べ、権限も確かめる）
-- （確定）書き間違いがあって読めない設定ファイルには書き戻さず、読み込み直さずに理由を知らせる。`language` が1行の文字列でないときも書き戻さず、手で直すよう知らせる。選べるのは `en` と `ja` だけで、書き戻せるのはログインした端末だけ（テーマ・フォントと同じ扱い）
+- （確定）書き間違いがあって読めない設定ファイルには書き戻さず、読み込み直さずに理由を知らせる。`language` が1行の文字列でないときも書き戻さず、手で直すよう知らせる。選べるのは `auto`・`ja`・`en` だけで、書き戻せるのはログインした端末だけ（テーマ・フォントと同じ扱い）
   - 確かめ方: `TestLanguageIsNotWrittenToAnUnreadableConfig`（configwrite_test.go）と上の通しのテスト
 
 ## サービスとして動かす

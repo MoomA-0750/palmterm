@@ -8,7 +8,7 @@ import { Connection } from "./connection";
 import { setupFonts } from "./fontfiles";
 import { type DeviceItem, fetchDevices, renameDevice, renderDevices, revokeDevice } from "./devices";
 import { setupDragSelect } from "./dragselect";
-import { type Lang, setLang, t } from "./i18n";
+import { type LanguageSetting, resolveLang, setLang, t } from "./i18n";
 import { icon } from "./icons";
 import { DEFAULT_KEYS, type KeyButton, type KeyConfig, parseKey } from "./keyconfig";
 import { applyToChar, isSingleChar, keySequenceWithMods, Modifiers, type ModName, specialKey, withMods } from "./keys";
@@ -38,7 +38,7 @@ const toastEl = $<HTMLDivElement>("toast");
 // ---- 設定ファイル（サーバーの ~/.config/palmterm/config.toml：言語・キーバー・色・フォント） ----
 
 interface ServerConfig {
-  language: Lang;
+  language: LanguageSetting;
   keys?: KeyConfig[];
   theme?: ThemeConfig;
   /** 自分のテーマ（[themes.名前]）。 */
@@ -57,8 +57,8 @@ interface ServerConfig {
 }
 let serverConfig: ServerConfig = (await fetch("/api/config", { cache: "no-store" })
   .then((r) => (r.ok ? r.json() : null))
-  .catch(() => null)) ?? { language: "en", path: "" };
-setLang(serverConfig.language);
+  .catch(() => null)) ?? { language: "auto", path: "" };
+setLang(resolveLang(serverConfig.language));
 applyStaticTexts();
 // 色は [theme] の name で選んだテーマ（組み込みか [themes.名前]）。[themes] の書き間違いは選んでいないものも知らせる（起動の所）。
 const { theme, errors: chosenThemeErrors } = resolveTheme(serverConfig.theme?.name, serverConfig.themes);
@@ -875,7 +875,7 @@ async function changeAppearance(change: AppearanceChange): Promise<boolean> {
 }
 
 /** 言語を設定ファイルに書き戻し、書き戻せたら読み込み直す（画面の文言は読み込むときに決める）。 */
-async function changeLanguage(language: Lang) {
+async function changeLanguage(language: LanguageSetting) {
   try {
     await chooseAppearance<ServerConfig>({ language });
   } catch (e) {
