@@ -189,7 +189,7 @@ func runNotify(errOut io.Writer, args []string) int {
 	sock := filepath.Join(runtimeDir(), notifySocketName)
 	conn, err := net.DialTimeout("unix", sock, time.Second)
 	if err != nil {
-		fmt.Fprintln(errOut, "palmterm notify: palmterm is not running (could not connect to "+sock+"), so the notification was not shown.")
+		fmt.Fprintf(errOut, tr("palmterm notify: palmterm が起動していないため（%s に接続できません）、通知を表示できませんでした。\n", "palmterm notify: palmterm is not running (could not connect to %s), so the notification was not shown.\n"), sock)
 		return 0
 	}
 	defer conn.Close()
@@ -200,9 +200,9 @@ func runNotify(errOut io.Writer, args []string) int {
 	switch {
 	case strings.HasPrefix(reply, "ok "):
 	case reply == "none":
-		fmt.Fprintln(errOut, "palmterm notify: no palmterm page is open and no device has notifications turned on, so the notification was not shown.")
+		fmt.Fprintln(errOut, tr("palmterm notify: 開いている palmterm の画面も、通知を有効にした端末も無いため、通知を表示できませんでした。", "palmterm notify: no palmterm page is open and no device has notifications turned on, so the notification was not shown."))
 	default:
-		fmt.Fprintf(errOut, "palmterm notify: palmterm did not show the notification (reply: %q).\n", reply)
+		fmt.Fprintf(errOut, tr("palmterm notify: 通知を表示できませんでした（応答: %q）。\n", "palmterm notify: palmterm did not show the notification (reply: %q).\n"), reply)
 	}
 	return 0
 }

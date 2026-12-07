@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -152,5 +153,27 @@ func TestPushDefaultBodyFollowsLanguage(t *testing.T) {
 	s.pushNotify(context.Background(), newPushPayload(map[string]any{"text": ""}), nil)
 	if got := r.received()[2:]; len(got) != 2 || got[0].Body != "Done" || got[1].Body != "Done" {
 		t.Fatalf("en: %+v", got)
+	}
+}
+
+// palmterm url・notify・logout-all が端末に出す文も PC の言語。
+func TestCLIMessagesFollowTheOSLanguage(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("LC_MESSAGES", "")
+	for _, c := range []struct{ locale, want string }{
+		{"ja_JP.UTF-8", "palmterm が起動してい"},
+		{"en_US.UTF-8", "is not running"},
+	} {
+		t.Setenv("LC_ALL", c.locale)
+		var url, notify, out, logout bytes.Buffer
+		runURL(&url, nil)
+		runNotify(&notify, []string{"x"})
+		runLogoutAll(&out, &logout, nil)
+		for name, got := range map[string]string{"url": url.String(), "notify": notify.String(), "logout-all": logout.String()} {
+			if !strings.Contains(got, c.want) {
+				t.Errorf("%s（%s）: %q", name, c.locale, got)
+			}
+		}
 	}
 }

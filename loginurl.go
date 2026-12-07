@@ -257,7 +257,7 @@ func runURL(out io.Writer, args []string) int {
 	}
 	urls, err := requestLoginURLs()
 	if err != nil {
-		fmt.Fprintf(out, "palmterm is not running (could not get a login URL from %s: %v).\n", filepath.Join(runtimeDir(), loginSocketName), err)
+		fmt.Fprintf(out, tr("palmterm が起動していません（%s からログイン用の URL を取得できません: %v）。\n", "palmterm is not running (could not get a login URL from %s: %v).\n"), filepath.Join(runtimeDir(), loginSocketName), err)
 		return 1
 	}
 	// 最初の URL は 127.0.0.1 の HTTP の待ち受け。そこから Tailscale の公開先を探す。
@@ -277,6 +277,6 @@ func runURL(out io.Writer, args []string) int {
 		fmt.Fprintln(out, err)
 		return 1
 	}
-	fmt.Fprintf(out, "\nScan with your phone to log in (%s; works once, within 5 minutes):\n\n%s", strings.SplitN(urls[0], "/auth?", 2)[0], renderQR(code))
+	fmt.Fprintf(out, tr("\nスマホで読み取るとログインできます（%s。5分以内に1回だけ使えます）:\n\n%s", "\nScan with your phone to log in (%s; works once, within 5 minutes):\n\n%s"), strings.SplitN(urls[0], "/auth?", 2)[0], renderQR(code))
 	return 0
 }

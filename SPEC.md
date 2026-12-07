@@ -12,7 +12,7 @@
 - （仮）端末の文字は DOM に描くので、OS の文字選択が使える
 - （仮）切断されても tmux のセッションは残り、間隔を広げながらつなぎ直し、続きから表示する
 - （確定）画面の言語は日本語と英語。設定ファイルの `language` は `auto`（既定。書かないときも）・`ja`・`en`。`ja`・`en` ならどの端末でもその言語。`auto` なら、ブラウザの画面はブラウザがいちばん好む言語（`navigator.languages` の先頭）が日本語なら日本語、ほかは英語。サーバーがブラウザへ返す文（ログインのページ・エラー）も同じく、`Accept-Language` のいちばん好む言語で選ぶ。起動時の案内・ログ・`palmterm url` などの PC の側の文は PC の言語（`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初に値のあるもの）が日本語なら日本語、ほかは英語。言語を見分けられないときは英語
-  - 確かめ方: 自動テスト `TestAcceptLanguagePicksThePreferredOne`・`TestOSLanguage`・`TestResponsesFollowTheBrowserLanguageWhenAuto`・`TestHelperErrorsAreShownInTheRequestLanguage`（lang_test.go）、`TestConfigDefaultsToAutoWithoutAFile`（auth_config_test.go）、単体テスト「resolveLang」「辞書」（web/src/i18n.test.ts。二つの言語のキーがそろっているかも）、通しのテスト「設定が auto（無いときも）なら、画面・サーバーの応答・ログインのページはブラウザの言語…」（web/e2e/app.test.ts）
+  - 確かめ方: 自動テスト `TestAcceptLanguagePicksThePreferredOne`・`TestOSLanguage`・`TestResponsesFollowTheBrowserLanguageWhenAuto`・`TestHelperErrorsAreShownInTheRequestLanguage`（lang_test.go）、`TestConfigDefaultsToAutoWithoutAFile`（auth_config_test.go）、単体テスト「resolveLang」「辞書」（web/src/i18n.test.ts。二つの言語のキーがそろっているかも）、`TestCLIMessagesFollowTheOSLanguage`（lang_test.go）、通しのテスト「設定が auto（無いときも）なら、画面・サーバーの応答・ログインのページはブラウザの言語…」（web/e2e/app.test.ts）
 - （確定）`palmterm -help` のオプションの説明も設定の言語で出す。`-config` で指した設定ファイル（`-help` の前でも後でも）か既定の置き場所の設定を読み、`language = "ja"` なら説明と既定値の書き添え（`（既定: …）`）を日本語にし、`en` なら Go の flag の既定の英語のまま。設定が無い・`auto`・読めないときは PC の言語（上と同じ）
   - 確かめ方: 自動テスト `TestHelpLanguage`（help_test.go）
   - 実物での確かめ方: `language = "ja"` の設定ファイルを作り、`palmterm -config <そのファイル> -help` → 見出しが「<実行ファイル> の使い方:」で、各オプションの説明が日本語、既定値は「（既定: …）」で出る。`language = "en"` なら英語のまま。`language = "auto"` なら `LANG=ja_JP.UTF-8` で日本語、`LANG=en_US.UTF-8` で英語
@@ -237,7 +237,7 @@
 - （仮）方針：好みの設定は `~/.config/palmterm/` の中に置き、このフォルダを写せば別の PC でも同じになる。設定ファイルの書き方を変えるときは、古い書き方も読めるようにしたうえで版を上げる
 - （確定）設定ファイルに `version = 2` と書ける（今の書き方の版は 2。版 2 で `[font]` の `stack` が増えた）。書いていなければ 1 とみなし、版 1 の設定ファイルもそのまま読める。`config.example.toml` には `version = 2` が入っていて、そのまま読める。0 以下や整数でない版は書き間違いとして知らせる
   - 確かめ方: 自動テスト `TestConfigVersion`、`TestConfigExampleReadsAsIs`（auth_config_test.go）
-- （確定）`version` がこの palmterm の知らない新しい値なら、読める項目（`language`、`[[keys]]`、`[theme]` の `name`、`[themes]`、`[font]`）だけ使い、知らない項目や書き方が変わって読めない項目は飛ばす。画面を開いたときに、書き間違いの知らせと同じ出し方で「新しい版の設定ファイルです」と知らせる（`/api/config` の応答の `newerConfig` に版が入る）。TOML として読めないときは今までどおり書き間違いとして知らせ、既定の設定を使う
+- （確定）`version` がこの palmterm の知らない新しい値なら、読める項目（`language`、`[[keys]]`、`[theme]` の `name`、`[themes]`、`[font]`）だけ使い、知らない項目や書き方が変わって読めない項目は飛ばす。画面を開いたときに、書き間違いの知らせと同じ出し方で「新しいバージョンの設定ファイルです」と知らせる（`/api/config` の応答の `newerConfig` に版が入る）。TOML として読めないときは今までどおり書き間違いとして知らせ、既定の設定を使う
   - 確かめ方: 自動テスト `TestConfigNewerVersionUsesWhatItCanRead`（auth_config_test.go）
   - 実物での確かめ方: 設定ファイルに `version = 3` と知らない項目を書き、ページを読み込み直す → 下に「新しい版の設定ファイルです（…、版 3）。この palmterm が読める項目だけ使います」と出て、言語とキーバーは書いたとおりになる
 - （確定）`[theme]` の `name` でテーマを選ぶ。組み込みのテーマは `default`（今までの暗い色。書かなければこれ）、`light`（明るい色）、`solarized-dark`、`solarized-light`、`rose-pine`、`rose-pine-moon`、`rose-pine-dawn`（明るい）、`catppuccin-latte`（明るい）、`catppuccin-frappe`、`catppuccin-macchiato`、`catppuccin-mocha`。Rosé Pine と Catppuccin の端末の文字・背景・カーソル・16色は公式の Alacritty のテーマと同じで、ボタンなどの色は公式の配色の色から選ぶ。`[themes.名前]` に書いた自分のテーマの名前も書ける（組み込みと同じ名前なら組み込みのもの）。端末の文字・背景・16色と、ボタン・帯・パネル・入力欄の色がまとめて変わる。ページを読み込み直すと反映する。どちらにも無い名前は画面を開いたときに知らせ、default を使う。設定画面からも選べる（「画面でテーマとフォントを選ぶ」の節）

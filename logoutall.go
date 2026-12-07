@@ -106,13 +106,13 @@ func (s *server) setupControlSocket() {
 // palmterm logout-all を実行する。取り消した台数を出して 0、palmterm が動いていなければ 1 を返す。
 func runLogoutAll(out, errOut io.Writer, args []string) int {
 	if len(args) > 0 {
-		fmt.Fprintln(errOut, "usage: palmterm logout-all")
+		fmt.Fprintln(errOut, tr("使い方: palmterm logout-all", "usage: palmterm logout-all"))
 		return 2
 	}
 	sock := filepath.Join(runtimeDir(), controlSocketName)
 	conn, err := net.DialTimeout("unix", sock, time.Second)
 	if err != nil {
-		fmt.Fprintln(errOut, "palmterm is not running (could not connect to "+sock+").")
+		fmt.Fprintf(errOut, tr("palmterm が起動していません（%s に接続できません）。\n", "palmterm is not running (could not connect to %s).\n"), sock)
 		return 1
 	}
 	defer conn.Close()
@@ -121,9 +121,9 @@ func runLogoutAll(out, errOut io.Writer, args []string) int {
 	reply, _ := bufio.NewReader(conn).ReadString('\n')
 	n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(reply), "ok "))
 	if !strings.HasPrefix(reply, "ok ") || err != nil {
-		fmt.Fprintf(errOut, "palmterm did not log out the devices (reply: %q).\n", strings.TrimSpace(reply))
+		fmt.Fprintf(errOut, tr("端末のログインを取り消せませんでした（応答: %q）。\n", "palmterm did not log out the devices (reply: %q).\n"), strings.TrimSpace(reply))
 		return 1
 	}
-	fmt.Fprintf(out, "Logged out %d devices.\n", n)
+	fmt.Fprintf(out, tr("%d 台の端末のログインを取り消しました。\n", "Logged out %d devices.\n"), n)
 	return 0
 }

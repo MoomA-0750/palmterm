@@ -281,8 +281,8 @@ describe("キーバー", () => {
     expect(await sent()).toEqual(["\x1b[1;5F", "\x1bOF"]);
     expect(await key("Ctrl").getAttribute("data-state")).toBe("off");
 
-    await key("Alt").click();
-    await key("Alt").click();
+    // 2回の click() に分けると、混んだ PC では間が 350ms を超えて固定にならないので、dblclick() で続けて押す。
+    await key("Alt").dblclick();
     expect(await key("Alt").getAttribute("data-state")).toBe("lock");
     await clearSent();
     await key("Home").click();
@@ -1303,7 +1303,12 @@ describe("画像とコピー", () => {
     await waitUntil("1枚目のアップロードが終わる", async () => (await done()) === 1);
     expect(await page.locator("#attachments").isVisible()).toBe(true);
 
-    // 2枚目：フォーカスのある所（端末）への貼り付け
+    // 2枚目：フォーカスのある所（端末）への貼り付け。PC のキーボードでは、先に Ctrl・Meta の keydown が届く
+    for (const mod of ["Control", "Meta"]) {
+      await page.keyboard.down(mod);
+      await page.keyboard.press("v");
+      await page.keyboard.up(mod);
+    }
     await page.evaluate((bytes) => {
       const dt = new DataTransfer();
       dt.items.add(new File([new Uint8Array(bytes)], "pasted.png", { type: "image/png" }));

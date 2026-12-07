@@ -336,7 +336,7 @@ func editConfig(src string, edits []configEdit) (string, error) {
 		t, ok := before[e.table].(map[string]any)
 		if !ok {
 			if _, exists := before[e.table]; exists {
-				return "", fmt.Errorf(tr("%s がテーブルではないため、変更しませんでした", "%s is not a table, so it was not changed"), e.table)
+				return "", errorf("%s がテーブルではないため、変更しませんでした", "%s is not a table, so it was not changed", e.table)
 			}
 			t = map[string]any{}
 			before[e.table] = t

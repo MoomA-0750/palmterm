@@ -295,6 +295,8 @@ termEl.addEventListener("click", () => {
 termEl.addEventListener(
   "keydown",
   (e) => {
+    // 修飾キーだけでは決めない（Ctrl+V を打つと、V より先に Ctrl の keydown が届く）。
+    if (["Control", "Meta", "Shift", "Alt"].includes(e.key)) return;
     // 画像の貼り付け（Ctrl+V・Cmd+V）だけでは決めない（開いた直後の PC で貼っても添付欄に並べる）。
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") return;
     lastInput = "term";
