@@ -257,7 +257,7 @@
   - 確かめ方: `TestFontStack`（fonts_test.go）と上の通しのテスト
 - （確定）`stack` と `family`・`file` を一緒に書くと書き間違いとして知らせ、既定の設定を使う（ほかの書き間違いと同じ）。`family`・`file` だけの版 1 の書き方は今までどおり読める（下の項目）
   - 確かめ方: `TestFontStack`（fonts_test.go）と上の通しのテスト
-- （確定）`[font]` の `family`（版 1 の書き方）に PC に入っているフォントの名前（大文字小文字は問わない）を書くと、palmterm が PC のフォントの置き場所（`$XDG_DATA_HOME/fonts`、`~/.fonts`、`$XDG_DATA_DIRS` の `fonts`、macOS は `~/Library/Fonts` `/Library/Fonts` `/System/Library/Fonts`。そこに無ければ fontconfig の `fc-list`）からその名前のファイル（.ttf・.otf・.ttc。普通の太さで斜体でないものを選ぶ）を探し、`/api/font` で画面に配る。端末の文字（ボタン・入力欄も）はそのフォントになる。ページを読み込み直すと反映する（同じ設定のあいだは30秒まで探した結果を覚えておく）
+- （確定）`[font]` の `family`（版 1 の書き方）に PC に入っているフォントの名前（大文字小文字は問わない）を書くと、palmterm が PC のフォントの置き場所（`$XDG_DATA_HOME/fonts`、`~/.fonts`、`$XDG_DATA_DIRS` の `fonts`、macOS は `~/Library/Fonts` `/Library/Fonts` `/System/Library/Fonts`。そこに無ければ fontconfig の `fc-list`）からその名前のファイル（.ttf・.otf・.ttc。普通の太さで斜体でないものを選ぶ）を探し、`/api/font` で画面に配る。端末の文字（ボタン・入力欄も）はそのフォントになる。ページを読み込み直すと反映する（同じ設定のあいだは30秒まで探した結果を覚えておく）。別のファイルに切り替えたときは、更新時刻とサイズが同じでも配る URL を変えるので、ブラウザのキャッシュの前のフォントは使わない（`TestFontURLDiffersByFile`）
   - 確かめ方: `TestFontFamilyIsFoundOnThePC`（fonts_test.go）、単体テスト「設定ファイルの [font]」（web/src/font.test.ts）、通しのテスト「[font] の family・file のフォントを PC から配って端末の文字に使う。…」（web/e2e/app.test.ts。ブラウザが実際に描いたフォントの名前を確かめる）
   - 実物での確かめ方: 設定ファイルに `[font]` と `family = "Liberation Mono"`（`fc-list : family` で出る名前）を書き、スマホでページを読み込み直す → 端末の文字がそのフォントになる
 - （確定）`family` の名前が PC に無ければ配らず、スマホに入っている同じ名前のフォントを使い、それも無ければ JetBrains Mono に戻る

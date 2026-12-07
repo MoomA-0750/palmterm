@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"io/fs"
 	"net/http"
@@ -541,6 +542,14 @@ type fontFace struct {
 	Family string `json:"family,omitempty"`
 }
 
+// URL に付ける版。パスも混ぜる（更新時刻とサイズが同じ別のファイルに切り替えたとき、
+// 同じ URL になるとブラウザがキャッシュの前のフォントを使うため）。
+func fontVersion(path string, info fs.FileInfo) uint64 {
+	h := fnv.New64a()
+	fmt.Fprintf(h, "%s\x00%d\x00%d", path, info.ModTime().UnixNano(), info.Size())
+	return h.Sum64()
+}
+
 // 画面に渡すフォントの並び（[font] が無ければ空）。中身が変われば URL も変わるようにする。
 // 配るファイルが消えていれば、その URL は渡さない。
 func fontFaces(c fontChoice) []fontFace {
@@ -550,7 +559,7 @@ func fontFaces(c fontChoice) []fontFace {
 		face := fontFace{Family: it.family}
 		if it.path != "" {
 			if info, err := os.Stat(it.path); err == nil {
-				face.URL = fmt.Sprintf("/api/font?i=%d&v=%x", i, info.ModTime().UnixNano()^info.Size())
+				face.URL = fmt.Sprintf("/api/font?i=%d&v=%x", i, fontVersion(it.path, info))
 			}
 			i++
 		}

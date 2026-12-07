@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 )
 
@@ -370,5 +371,25 @@ func TestSystemFontsAreListedAndChosen(t *testing.T) {
 	}
 	if got := readConfigFile(t); got != before {
 		t.Fatalf("書き換えました:\n%s", got)
+	}
+}
+
+// 更新時刻とサイズが同じ別のファイルは、別の URL で配る（同じ URL だと、ブラウザがキャッシュの前のフォントを使う）。
+func TestFontURLDiffersByFile(t *testing.T) {
+	dir := t.TempDir()
+	at := time.Unix(1700000000, 0)
+	var urls []string
+	for _, name := range []string{"a.ttf", "b.ttf"} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, at, at); err != nil {
+			t.Fatal(err)
+		}
+		urls = append(urls, fontFaces(fontChoice{items: []fontItem{{path: path}}})[0].URL)
+	}
+	if urls[0] == urls[1] {
+		t.Fatalf("同じ URL です: %s", urls[0])
 	}
 }
