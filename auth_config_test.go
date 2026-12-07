@@ -563,7 +563,7 @@ func TestConfigExampleReadsAsIs(t *testing.T) {
 	s := newTestServer(t)
 	writeConfig(t, string(body))
 	c := getConfig(t, s)
-	if c.Error != "" || c.Newer != 0 || c.Language != "en" || len(c.Keys) == 0 || c.Theme.Name != "default" {
+	if c.Error != "" || c.Newer != 0 || c.Language != "auto" || len(c.Keys) == 0 || c.Theme.Name != "default" {
 		t.Fatalf("%+v", c)
 	}
 }
