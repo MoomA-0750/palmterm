@@ -282,7 +282,25 @@ function bracketedPaste(text: string): string {
  */
 let lastInput: "line" | "term" = "line";
 line.addEventListener("focus", () => (lastInput = "line"));
-termEl.addEventListener("focusin", () => (lastInput = "term"));
+// wterm は初期化の最後に自分で端末にフォーカスを当てるので、その focusin は数えない（数えると、
+// 開いた直後に端末を触らずに足した画像まで直接入力として貼ってしまう）。初期化のあとも端末に
+// フォーカスが残るので、端末を押したときと端末で打ったときにも直接入力にする。
+let termReady = false;
+termEl.addEventListener("focusin", () => {
+  if (termReady) lastInput = "term";
+});
+termEl.addEventListener("click", () => {
+  if (termEl.contains(document.activeElement)) lastInput = "term";
+});
+termEl.addEventListener(
+  "keydown",
+  (e) => {
+    // 画像の貼り付け（Ctrl+V・Cmd+V）だけでは決めない（開いた直後の PC で貼っても添付欄に並べる）。
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") return;
+    lastInput = "term";
+  },
+  true,
+);
 function usingLine(): boolean {
   return lastInput === "line";
 }
@@ -891,6 +909,7 @@ conn.onLoggedOut = () => location.reload();
 // ---- 起動 ----
 
 await term.init();
+termReady = true;
 
 // 設定ファイルの書き間違いは、読める所だけ使って知らせる（長めに出す）。
 const configProblems = [
